@@ -1,0 +1,108 @@
+/* Container */
+.store-scope .cart-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 40px 20px;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+/* Empty State */
+.store-scope .empty-cart {
+  text-align: center;
+  padding-top: 100px;
+}
+.store-scope .empty-cart button {
+  padding: 10px 20px;
+  background: #2E7D32;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-top: 20px;
+}
+
+/* Layout: Split Screen */
+.store-scope .cart-layout {
+  display: flex;
+  gap: 40px;
+  margin-top: 30px;
+}
+
+/* Left Side: Items */
+.store-scope .cart-items {
+  flex: 2;
+}
+
+.store-scope .cart-item-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  border: 1px solid #eee;
+  padding: 20px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.store-scope .item-info h3 { margin: 0 0 5px 0; font-size: 1.1rem; }
+.store-scope .category { color: #888; font-size: 0.9rem; margin: 0; text-transform: uppercase; }
+.store-scope .price { color: #2E7D32; font-weight: bold; font-size: 1.2rem; margin: 5px 0 0 0; }
+
+.store-scope .remove-btn {
+  background: #ffebee;
+  color: #c62828;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+}
+.store-scope .remove-btn:hover { background: #ffcdd2; }
+
+/* Right Side: Summary Box */
+.store-scope .cart-summary {
+  flex: 1;
+  background: #f9f9f9;
+  padding: 25px;
+  border-radius: 10px;
+  height: fit-content;
+  border: 1px solid #ddd;
+}
+
+.store-scope .summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  color: #555;
+}
+
+.store-scope .summary-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.4rem;
+  font-weight: bold;
+  margin-top: 20px;
+  color: #333;
+}
+
+.store-scope .checkout-btn {
+  width: 100%;
+  padding: 15px;
+  background: #2E7D32;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin-top: 25px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.store-scope .checkout-btn:hover { background: #1b5e20; }
+.store-scope .checkout-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+  .store-scope .cart-layout { flex-direction: column; }
+}

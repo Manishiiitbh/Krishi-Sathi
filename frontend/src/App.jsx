@@ -1,0 +1,136 @@
+import { Routes, Route } from 'react-router-dom'
+
+// ─── CSS Scope Wrappers ───
+// These prevent Dashboard/Crop Portal vanilla CSS from leaking into Tailwind pages
+function StoreScope({ children }) {
+  return <div className="store-scope">{children}</div>
+}
+function CropPortalScope({ children }) {
+  return <div className="crop-portal-scope">{children}</div>
+}
+
+// Helper to wrap a component in a scope
+function withStoreScope(Component) {
+  return <StoreScope><Component /></StoreScope>
+}
+function withCropScope(Component) {
+  return <CropPortalScope><Component /></CropPortalScope>
+}
+
+// ─── KrishiSathi-Frontend Pages (Landing / Marketing) ───
+import HomePage from './pages/HomePage'
+import AboutPage from './pages/AboutPage'
+import ServicesPage from './pages/ServicesPage'
+import SchemesPage from './pages/SchemesPage'
+import ContactPage from './pages/ContactPage'
+import AuthPage from './pages/AuthPage'
+import LoginPage from './pages/LoginPage'
+import MarketplacePage from './pages/MarketplacePage'
+import AdvisoryPageMain from './pages/AdvisoryPagemain'
+
+// ─── KrishiSathi-Frontend Dashboard Pages ───
+import DashboardLayout from './pages/dashboard/DashboardLayout'
+import DashboardPage from './pages/dashboard/DashboardPage'
+import BuyingCenterPage from './pages/dashboard/BuyingCenterPage'
+import SellingCenterPage from './pages/dashboard/SellingCenterPage'
+import BookingCenterPage from './pages/dashboard/BookingCenterPage'
+import AdvisoryPage from './pages/dashboard/AdvisoryPage'
+import FinancialsPage from './pages/dashboard/FinancialsPage'
+import DashboardSchemesPage from './pages/dashboard/SchemesPage'
+
+// ─── Crop Selling Portal Pages ───
+import CropAuth from './pages/crop-portal/CropAuth'
+import CropFarmerDashboard from './pages/crop-portal/FarmerDashboard'
+import CropStoreDashboard from './pages/crop-portal/StoreDashboard'
+
+// ─── Store / E-Commerce Pages (from Krishisathi-Dashboard) ───
+import StoreLogin from './pages/store/StoreLogin'
+import StoreDashboard from './pages/store/StoreDashboard'
+import StoreHome from './pages/store/StoreHome'
+import ProductDetail from './components/store/ProductDetail'
+import Cart from './pages/store/Cart'
+import Wishlist from './pages/store/Wishlist'
+import Renter from './pages/store/Renter'
+import KrishiChat from './pages/store/MCP'
+import Advisor from './pages/store/Advisor'
+import MyOrders from './pages/store/MyOrders'
+import AddProduct from './pages/store/AddProduct'
+import Lister from './pages/store/Lister'
+import EquipmentLister from './pages/store/EquipmentLister'
+import BusinessOrders from './pages/store/BusinessOrders'
+import ProtectedRoute from './pages/store/Protected'
+
+export default function App() {
+  return (
+    <Routes>
+      {/* ══════════════════════════════════════════════
+          PUBLIC ROUTES (from KrishiSathi-Frontend)
+          These use Tailwind — NO scope wrapper needed
+          ══════════════════════════════════════════════ */}
+      <Route path="/" element={<HomePage />} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/services" element={<ServicesPage />} />
+      <Route path="/schemes" element={<SchemesPage />} />
+      <Route path="/contact" element={<ContactPage />} />
+      <Route path="/auth" element={<AuthPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/marketplace" element={<MarketplacePage />} />
+      <Route path="/advisory" element={<AdvisoryPageMain />} />
+
+      {/* ══════════════════════════════════════════════
+          DASHBOARD ROUTES (from KrishiSathi-Frontend)
+          These use Tailwind — NO scope wrapper needed
+          ══════════════════════════════════════════════ */}
+      <Route path="/dashboard" element={<DashboardLayout />}>
+        <Route index element={<DashboardPage />} />
+        <Route path="buying" element={<BuyingCenterPage />} />
+        <Route path="selling" element={<SellingCenterPage />} />
+        <Route path="booking" element={<BookingCenterPage />} />
+        <Route path="advisory" element={<AdvisoryPage />} />
+        <Route path="financials" element={<FinancialsPage />} />
+        <Route path="schemes" element={<DashboardSchemesPage />} />
+      </Route>
+
+      {/* ══════════════════════════════════════════════
+          CROP SELLING PORTAL (from Crop_Selling-Portal)
+          Wrapped in .crop-portal-scope to isolate CSS
+          ══════════════════════════════════════════════ */}
+      <Route path="/crop-portal" element={withCropScope(CropAuth)} />
+      <Route path="/crop-portal/store" element={withCropScope(CropStoreDashboard)} />
+      <Route path="/crop-portal/farmer" element={withCropScope(CropFarmerDashboard)} />
+
+      {/* ══════════════════════════════════════════════
+          STORE LOGIN (from Krishisathi-Dashboard)
+          Wrapped in .store-scope to isolate CSS
+          ══════════════════════════════════════════════ */}
+      <Route path="/store-login" element={<StoreLogin />} />
+
+      {/* ══════════════════════════════════════════════
+          PROTECTED STORE ROUTES (Farmer & Business)
+          Wrapped in .store-scope to isolate CSS
+          ══════════════════════════════════════════════ */}
+      <Route element={<ProtectedRoute />}>
+        <Route path="/store-dashboard" element={withStoreScope(StoreDashboard)} />
+        <Route path="/store" element={withStoreScope(StoreHome)} />
+        <Route path="/store/product/:id" element={withStoreScope(ProductDetail)} />
+        <Route path="/cart" element={withStoreScope(Cart)} />
+        <Route path="/wishlist" element={withStoreScope(Wishlist)} />
+        <Route path="/renter" element={withStoreScope(Renter)} />
+        <Route path="/mcp" element={withStoreScope(KrishiChat)} />
+        <Route path="/advisor" element={withStoreScope(Advisor)} />
+        <Route path="/my-orders" element={withStoreScope(MyOrders)} />
+      </Route>
+
+      {/* ══════════════════════════════════════════════
+          BUSINESS-ONLY ROUTES
+          Wrapped in .store-scope to isolate CSS
+          ══════════════════════════════════════════════ */}
+      <Route element={<ProtectedRoute allowedRoles={['business']} />}>
+        <Route path="/lister" element={withStoreScope(Lister)} />
+        <Route path="/equipment-lister" element={withStoreScope(EquipmentLister)} />
+        <Route path="/store/add" element={withStoreScope(AddProduct)} />
+        <Route path="/business-orders" element={withStoreScope(BusinessOrders)} />
+      </Route>
+    </Routes>
+  )
+}

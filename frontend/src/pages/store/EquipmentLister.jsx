@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import toast from 'react-hot-toast'
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
 import { useNavigate } from 'react-router-dom'
@@ -83,48 +83,23 @@ export default function EquipmentLister() {
   }, [])
 
   const fetchData = async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (!user) return
-
-    const { data: equipData } = await supabase
-      .from('equipment')
-      .select('*')
-      .eq('owner_id', user.id)
-
-    if (equipData) setEquipment(equipData)
-
-    const { data: bookingData } = await supabase.from('bookings').select(`
-        *,
-        profiles:renter_id ( full_name, email ),
-        equipment:equipment_id ( title )
-      `)
-
-    if (bookingData && equipData) {
-      const myIds = equipData.map((e) => e.id)
-      const myOrders = bookingData.filter((b) => myIds.includes(b.equipment_id))
-      setBookings(myOrders)
-    }
+    const [{ data: machines }, { data: bookings }] = await Promise.all([
+      store('equipment?mine=true'), store('bookings?mine=true')
+    ])
+    setEquipment(machines || [])
+    setBookings(bookings || [])
   }
 
   const handleAdd = async (e) => {
     e.preventDefault()
     setLoading(true)
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-
-    const { error } = await supabase.from('equipment').insert([
-      {
+    const { error } = await store('equipment', 'POST', {
         title: form.title,
         type: form.type,
         rate_per_hour: parseInt(form.rate),
-        owner_id: user.id,
         lat: position.lat,
         lng: position.lng,
-      },
-    ])
+    })
 
     setLoading(false)
     if (error) toast.error(error.message)
@@ -137,7 +112,7 @@ export default function EquipmentLister() {
   }
 
   const handleDelete = async (id) => {
-    const { error } = await supabase.from('equipment').delete().eq('id', id)
+    const { error } = await store('equipment/' + id, 'DELETE')
     if (error) toast.error(error.message)
     else {
       toast.success('Equipment removed')
@@ -146,7 +121,7 @@ export default function EquipmentLister() {
     }
   }
 
-  const totalRevenue = bookings.length * 500
+  const totalRevenue = bookings.reduce((sum, b) => sum + b.total_cost, 0)
   const pendingBookings = bookings.filter(b => new Date(b.end_time) > new Date()).length
 
   const tabs = [
@@ -469,7 +444,7 @@ export default function EquipmentLister() {
                                 className="ks-btn ks-btn-sm ks-btn-whatsapp"
                                 onClick={() =>
                                   window.open(
-                                    `https://wa.me/919876543210?text=Hello ${b.profiles?.full_name}, confirming your booking for ${b.equipment?.title}.`,
+                                    `https://wa.me/${b.profiles.phone.replace(/^\+/, "").replace(/^(\d{10})$/, "91$1")}?text=Hello ${b.profiles?.full_name}, confirming your booking for ${b.equipment?.title}.`,
                                     '_blank'
                                   )
                                 }

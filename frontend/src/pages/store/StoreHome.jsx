@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import MarketplaceHeader from '@/components/store/MarketplaceHeader'
@@ -9,130 +9,6 @@ import FlashDeals from '@/components/store/FlashDeals'
 import ProductGrid from '@/components/store/ProductGrid'
 import PromoBanners from '@/components/store/PromoBanners'
 import CartSidebar from '@/components/store/CartSidebar'
-
-// Fallback product data with images
-const FALLBACK_PRODUCTS = [
-    {
-        id: 'fb-1',
-        title: 'Premium Hybrid Wheat Seeds - High Yield Variety HW-302',
-        description: 'High quality wheat seeds for maximum yield',
-        price: 450,
-        original_price: 600,
-        category: 'Seeds',
-        image: '/images/wheat-seeds.jpg',
-        rating: 4,
-        reviews: 128,
-        sold: 304,
-        total: 700,
-        discount: 25,
-        seller: 'Krishi Sathi Seeds'
-    },
-    {
-        id: 'fb-2',
-        title: 'Organic NPK Fertilizer - Balanced Growth Formula 20kg',
-        description: 'Balanced nutrition for all crops',
-        price: 850,
-        original_price: 1100,
-        category: 'Fertilizers',
-        image: '/images/fertilizer.jpg',
-        rating: 4.5,
-        reviews: 245,
-        sold: 200,
-        total: 250,
-        discount: 23,
-        seller: 'Green Earth Organics'
-    },
-    {
-        id: 'fb-3',
-        title: 'Agricultural Drone - 10L Spray Capacity GPS Enabled',
-        description: 'Modern spray drone for efficient farming',
-        price: 125000,
-        original_price: 150000,
-        category: 'Equipment',
-        image: '/images/agri-drone.jpg',
-        rating: 4,
-        reviews: 34,
-        sold: 700,
-        total: 800,
-        discount: 17,
-        seller: 'AgriTech Solutions'
-    },
-    {
-        id: 'fb-4',
-        title: 'Bio Pesticide Spray - Neem Based Organic Protection 5L',
-        description: 'Natural pest control solution',
-        price: 580,
-        original_price: 840,
-        category: 'Pesticides',
-        image: '/images/pesticide.jpg',
-        rating: 4.5,
-        reviews: 167,
-        sold: 450,
-        total: 500,
-        discount: 31,
-        seller: 'BioShield Agro'
-    },
-    {
-        id: 'fb-5',
-        title: 'Drip Irrigation Kit - 1 Acre Complete Set',
-        description: 'Water efficient irrigation system',
-        price: 12500,
-        original_price: 16000,
-        category: 'Irrigation',
-        image: '/images/irrigation.jpg',
-        rating: 4,
-        reviews: 89,
-        sold: 150,
-        total: 300,
-        discount: 22,
-        seller: 'AquaFarm Systems'
-    },
-    {
-        id: 'fb-6',
-        title: 'Professional Garden Tool Set - 12 Piece Kit',
-        description: 'Complete set of essential farming tools',
-        price: 2200,
-        original_price: 3000,
-        category: 'Tools',
-        image: '/images/farm-tools.jpg',
-        rating: 4.5,
-        reviews: 312,
-        sold: 500,
-        total: 600,
-        discount: 27,
-        seller: 'FarmPro Tools'
-    },
-    {
-        id: 'fb-7',
-        title: 'Fresh Organic Vegetable Box - Weekly Supply',
-        description: 'Farm fresh organic vegetables delivered',
-        price: 699,
-        original_price: 999,
-        category: 'Produce',
-        image: '/images/organic-produce.jpg',
-        rating: 5,
-        reviews: 456,
-        sold: 800,
-        total: 1000,
-        discount: 30,
-        seller: 'Farm2Table Fresh'
-    },
-    {
-        id: 'fb-8',
-        title: 'Premium Basmati Rice Seeds - Long Grain Variety',
-        description: 'Best quality basmati rice seeds',
-        price: 380,
-        original_price: 500,
-        category: 'Seeds',
-        image: '/images/wheat-seeds.jpg',
-        rating: 4,
-        reviews: 98,
-        sold: 280,
-        total: 400,
-        discount: 24,
-        seller: 'Krishi Sathi Seeds'
-    }
-]
 
 export default function StoreHome() {
     const [products, setProducts] = useState([])
@@ -155,40 +31,14 @@ export default function StoreHome() {
     }, [products, selectedCategory, searchQuery])
 
     const fetchProducts = async () => {
-        const { data, error } = await supabase
-            .from('store_products')
-            .select('*')
-            .order('created_at', { ascending: false })
-
-        if (data && data.length > 0) {
-            const merged = data.map(p => ({
-                ...p,
-                image: p.image_url || FALLBACK_PRODUCTS.find(fp => fp.category === p.category)?.image || '/images/wheat-seeds.jpg',
-                original_price: p.original_price || Math.round(p.price * 1.3),
-                rating: p.rating || (3.5 + Math.random() * 1.5),
-                reviews: p.reviews || Math.floor(Math.random() * 300) + 20,
-                sold: p.sold || Math.floor(Math.random() * 500) + 50,
-                total: p.total || Math.floor(Math.random() * 500) + 200,
-                discount: p.discount || Math.round((1 - p.price / (p.original_price || Math.round(p.price * 1.3))) * 100),
-                seller: p.seller || 'Krishi Sathi Store'
-            }))
-            setProducts(merged)
-        } else {
-            setProducts(FALLBACK_PRODUCTS)
-        }
-        if (error) console.log('Error fetching products:', error)
+        const { data, error } = await store('products')
+        if (error) return toast.error(error.message)
+        setProducts(data.map(p => ({ ...p, image: p.image_url || '/images/wheat-seeds.jpg' })))
     }
 
     const fetchCartItems = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) return
-
-        const { data } = await supabase
-            .from('cart_items')
-            .select(`id, quantity, product:store_products (*)`)
-            .eq('user_id', user.id)
-            .order('created_at')
-
+        const { data, error } = await store('cart')
+        if (error) toast.error(error.message)
         if (data) {
             const formatted = data.map(item => ({
                 cart_id: item.id,
@@ -201,14 +51,7 @@ export default function StoreHome() {
     }
 
     const fetchWishlist = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) return
-
-        const { data } = await supabase
-            .from('wishlist')
-            .select('product_id')
-            .eq('user_id', user.id)
-
+        const { data } = await store('wishlist')
         if (data) setWishlist(data.map(item => item.product_id))
     }
 
@@ -229,57 +72,16 @@ export default function StoreHome() {
     }
 
     const addToCart = async (product) => {
-        try {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) {
-                toast.error('Please login to shop')
-                navigate('/login')
-                return
-            }
-
-            const { data: existing } = await supabase
-                .from('cart_items')
-                .select('id, quantity')
-                .eq('user_id', user.id)
-                .eq('product_id', product.id)
-                .single()
-
-            if (existing) {
-                // Update quantity
-                await supabase
-                    .from('cart_items')
-                    .update({ quantity: existing.quantity + 1 })
-                    .eq('id', existing.id)
-
-                setCartItems(prev => prev.map(item =>
-                    item.cart_id === existing.id ? { ...item, quantity: item.quantity + 1 } : item
-                ))
-            } else {
-                const { data: newItem, error } = await supabase
-                    .from('cart_items')
-                    .insert([{ user_id: user.id, product_id: product.id, quantity: 1 }])
-                    .select('id')
-                    .single()
-
-                if (error) throw error
-
-                setCartItems(prev => [...prev, {
-                    cart_id: newItem.id,
-                    ...product,
-                    quantity: 1,
-                    image: product.image || '/images/wheat-seeds.jpg'
-                }])
-            }
-
-            toast.success('Added to Cart!')
-        } catch (error) {
-            console.error(error)
-            toast.error('Could not add item')
-        }
+        const { error } = await store('cart', 'POST', { product_id: product.id, quantity: 1 })
+        if (error) { toast.error(error.message); return false }
+        await fetchCartItems()
+        toast.success('Added to Cart!')
+        return true
     }
 
     const removeFromCart = async (cartId) => {
-        await supabase.from('cart_items').delete().eq('id', cartId)
+        const { error } = await store('cart/' + cartId, 'DELETE')
+        if (error) return toast.error(error.message)
         setCartItems(prev => prev.filter(item => item.cart_id !== cartId))
         toast.success('Removed from cart')
     }
@@ -289,11 +91,8 @@ export default function StoreHome() {
             removeFromCart(cartId)
             return
         }
-        const { error } = await supabase
-            .from('cart_items')
-            .update({ quantity: newQty })
-            .eq('id', cartId)
-
+        const { error } = await store('cart/' + cartId, 'PATCH', { quantity: newQty })
+        if (error) return toast.error(error.message)
         if (!error) {
             setCartItems(prev => prev.map(item =>
                 item.cart_id === cartId ? { ...item, quantity: newQty } : item
@@ -302,38 +101,20 @@ export default function StoreHome() {
     }
 
     const clearCart = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) return
-        await supabase.from('cart_items').delete().eq('user_id', user.id)
+        const { error } = await store('cart', 'DELETE')
+        if (error) return toast.error(error.message)
         setCartItems([])
         toast.success('Cart cleared')
     }
 
     const toggleWishlist = async (productId) => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-            toast.error('Login to save items')
-            navigate('/login')
-            return
-        }
-
-        if (wishlist.includes(productId)) {
-            await supabase
-                .from('wishlist')
-                .delete()
-                .eq('user_id', user.id)
-                .eq('product_id', productId)
-
-            setWishlist(prev => prev.filter(id => id !== productId))
-            toast.success('Removed from Wishlist')
-        } else {
-            await supabase
-                .from('wishlist')
-                .insert([{ user_id: user.id, product_id: productId }])
-
-            setWishlist(prev => [...prev, productId])
-            toast.success('Added to Wishlist')
-        }
+        const saved = wishlist.includes(productId)
+        const { error } = saved
+            ? await store('wishlist/' + productId, 'DELETE')
+            : await store('wishlist', 'POST', { product_id: productId })
+        if (error) return toast.error(error.message)
+        await fetchWishlist()
+        toast.success(saved ? 'Removed from Wishlist' : 'Added to Wishlist')
     }
 
     const cartCount = cartItems.reduce((acc, item) => acc + (item.quantity || 1), 0)

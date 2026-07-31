@@ -1,12 +1,15 @@
 {
   "name": "krishi-sathi-backend",
   "version": "1.0.0",
-  "description": "Unified Krishi Sathi Backend — AI advisory, disease detection, booking notifications, MCP chat, MSP rates",
+  "description": "Krishi Sathi Express and MongoDB API",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js"
+    "dev": "nodemon src/index.js",
+    "test": "node --test",
+    "local": "node src/local.js",
+    "check:env": "node src/check-env.js"
   },
   "keywords": [
     "agriculture",
@@ -17,17 +20,19 @@
   "license": "ISC",
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
-    "@supabase/supabase-js": "^2.95.3",
     "axios": "^1.13.5",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
-    "multer": "^2.0.2",
+    "express-rate-limit": "^8.7.6",
+    "mongodb": "^6.22.0",
     "nodemailer": "^9.0.3",
-    "twilio": "^5.12.2"
+    "twilio": "^5.12.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "mongodb-memory-server-core": "^10.4.3",
     "nodemon": "^3.1.13",
     "prettier": "^3.8.1"
   }

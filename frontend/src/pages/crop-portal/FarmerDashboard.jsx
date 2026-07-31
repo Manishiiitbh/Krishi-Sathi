@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { cropSupabase as supabase } from '@/lib/supabaseClient';
+import { cropApi } from '@/lib/api'
 import {
   TrendingUp, TrendingDown, Loader2, ShoppingBag, History,
   IndianRupee, Weight, BarChart3, ArrowUpRight, ArrowDownRight, Scale
@@ -26,22 +26,12 @@ export default function FarmerDashboard() {
   };
 
   const fetchListings = async () => {
-    const { data } = await supabase
-      .from('store_listings')
-      .select(`id, offered_price_per_kg, required_weight_kg, msp_rates ( id, crop_name, msp_per_kg )`)
-      .eq('is_active', true)
-      .gt('required_weight_kg', 0);
+    const { data } = await cropApi('listings');
     if (data) setListings(data);
   };
 
   const fetchHistory = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data } = await supabase
-      .from('transactions')
-      .select(`id, sold_weight_kg, total_earnings, msp_value, created_at, store_listings ( msp_rates ( crop_name ) )`)
-      .eq('farmer_id', user.id)
-      .order('created_at', { ascending: false });
-
+    const { data } = await cropApi('transactions');
     if (data) {
       setHistory(data);
       const totalEarnings = data.reduce((sum, r) => sum + (r.total_earnings || 0), 0);
@@ -60,29 +50,17 @@ export default function FarmerDashboard() {
     }
 
     setSellingId(listing.id);
-    const { data: { user } } = await supabase.auth.getUser();
-
-    const actualEarnings = weightToSell * listing.offered_price_per_kg;
-    const mspValue = weightToSell * listing.msp_rates.msp_per_kg;
-    const profitOrLoss = actualEarnings - mspValue;
-
-    const { error: txError } = await supabase.from('transactions').insert([{
-      farmer_id: user.id,
-      listing_id: listing.id,
-      sold_weight_kg: weightToSell,
-      total_earnings: actualEarnings,
-      msp_value: mspValue
-    }]);
-
+    const { data, error: txError } = await cropApi('transactions', 'POST', {
+      listing_id: listing.id, sold_weight_kg: weightToSell
+    });
     if (txError) {
       alert('Error: ' + txError.message);
       setSellingId(null);
       return;
     }
 
-    const newWeight = listing.required_weight_kg - weightToSell;
-    await supabase.from('store_listings').update({ required_weight_kg: newWeight }).eq('id', listing.id);
-
+    const { total_earnings: actualEarnings, msp_value: mspValue } = data;
+    const profitOrLoss = actualEarnings - mspValue;
     setPlResult({
       crop: listing.msp_rates.crop_name,
       earnings: actualEarnings,
@@ -108,6 +86,11 @@ export default function FarmerDashboard() {
     <div className="container animate-fadeIn" style={{ paddingTop: '32px', paddingBottom: '48px' }}>
       {/* Page Header */}
       <div className="page-header">
+        <button type="button" className="btn btn-secondary" onClick={async () => {
+          const { error } = await cropApi('logout', 'POST');
+          if (error) return alert(error.message);
+          window.location.assign('/crop-portal');
+        }}>Sign out</button>
         <h1 className="page-title">Farmer Dashboard</h1>
         <p className="page-subtitle">Browse buyer demands, sell your produce, and track earnings vs MSP</p>
       </div>

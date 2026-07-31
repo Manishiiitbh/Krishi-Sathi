@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import toast from 'react-hot-toast'
 import {
   Eye, EyeOff, Mail, Lock, User, Phone,
@@ -36,62 +36,20 @@ export default function StoreLogin() {
         if (!fullName) throw new Error('Please enter your full name')
         if (!phone) throw new Error('Please enter your phone number')
 
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              full_name: fullName,
-              phone: phone,
-              account_type: accountType,
-              business_type: accountType === 'business' ? businessType : null
-            }
-          }
+        const { error } = await store('register', 'POST', {
+          email, password, full_name: fullName, phone, account_type: accountType,
+          business_type: accountType === 'business' ? businessType : null
         })
         if (error) throw error
-
-        if (data.user) {
-          const { error: profileError } = await supabase
-            .from('profiles')
-            .insert([{
-              id: data.user.id,
-              email,
-              full_name: fullName,
-              phone: phone,
-              account_type: accountType,
-              business_type: accountType === 'business' ? businessType : null,
-              role: (accountType === 'business' && businessType === 'tractor') ? 'lister' : 'renter'
-            }])
-
-          if (profileError) throw profileError
-          toast.success('Account created!')
-        }
+        toast.success('Account created!')
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        const { error } = await store('login', 'POST', { email, password })
         if (error) throw error
       }
-
-      checkUserAndRedirect()
+      navigate('/store-dashboard')
     } catch (error) {
       toast.error(error.message)
       setLoading(false)
-    }
-  }
-
-  const checkUserAndRedirect = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('account_type, business_type')
-      .eq('id', user.id)
-      .single()
-
-    if (profile?.account_type === 'farmer') {
-      navigate('/store-dashboard')
-    } else if (profile?.account_type === 'business') {
-      navigate('/store-dashboard')
     }
   }
 
@@ -114,7 +72,7 @@ export default function StoreLogin() {
             Join India&apos;s largest digital agriculture ecosystem. Access subsidies, marketplace, and smart advisory all in one platform.
           </p>
           <div className="mt-10 space-y-4 text-left">
-            {["Direct marketplace access - No middlemen", "Real-time MSP and market price comparison", "AI-powered crop advisory and weather alerts", "Equipment rental at affordable rates"].map((feature) => (
+            {["Direct marketplace access - No middlemen", "MSP and market price comparison", "AI-powered crop advisory and weather alerts", "Equipment rental at affordable rates"].map((feature) => (
               <div key={feature} className="flex items-center gap-3">
                 <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-lime/20">
                   <Leaf className="h-3 w-3 text-lime" />
@@ -159,7 +117,7 @@ export default function StoreLogin() {
                     <Label className="mb-2 block text-sm font-medium text-foreground">Password</Label>
                     <div className="relative">
                       <Lock className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input type={showPassword ? "text" : "password"} placeholder="Enter your password" value={password} onChange={(e) => setPassword(e.target.value)} required className="h-12 rounded-xl border-border pr-11 pl-11 text-sm" />
+                      <Input type={showPassword ? "text" : "password"} placeholder="Enter your password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required className="h-12 rounded-xl border-border pr-11 pl-11 text-sm" />
                       <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground" aria-label="Toggle password visibility">
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>
@@ -214,7 +172,7 @@ export default function StoreLogin() {
                     <Label className="mb-2 block text-sm font-medium text-foreground">Password</Label>
                     <div className="relative">
                       <Lock className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input type={showPassword ? "text" : "password"} placeholder="Create a password" value={password} onChange={(e) => setPassword(e.target.value)} required className="h-12 rounded-xl border-border pr-11 pl-11 text-sm" />
+                      <Input type={showPassword ? "text" : "password"} placeholder="Create a password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required className="h-12 rounded-xl border-border pr-11 pl-11 text-sm" />
                       <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground" aria-label="Toggle password visibility">
                         {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </button>

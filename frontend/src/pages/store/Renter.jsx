@@ -1,6 +1,5 @@
-import { API_BASE_URL } from '@/config/api';
 import { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet'
@@ -73,19 +72,11 @@ export default function RenterDashboard() {
   }, [])
 
   const fetchData = async () => {
-    // 👇 FIX: Added 'phone' to this query so Supabase actually downloads it!
-    const { data: itemData } = await supabase
-      .from('equipment')
-      .select('*, profiles:owner_id(full_name, email, phone)')
-
-    if (itemData) setItems(itemData)
-
-    const { data: bookingData } = await supabase.from('bookings').select('*')
-    if (bookingData) setAllBookings(bookingData)
-
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const [{ data: machines }, { data: bookingData }, { data: user }] = await Promise.all([
+      store('equipment'), store('bookings'), store('me')
+    ])
+    setItems(machines || [])
+    setAllBookings(bookingData || [])
     if (user && bookingData) {
       setMyBookings(bookingData.filter((b) => b.renter_id === user.id))
     }
@@ -147,59 +138,16 @@ export default function RenterDashboard() {
     if (!myLocation) return toast.error('Please pin your farm location on the Map first')
     if (!bookingTime.start || !bookingTime.end) return toast.error('Please select a time slot first')
 
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return toast.error('Please login to book equipment')
-
-    // 👇 NEW: Fetch the Renter's profile to get their phone number!
-    const { data: renterProfile } = await supabase
-      .from('profiles')
-      .select('phone')
-      .eq('id', user.id)
-      .single()
-
     const loadingToast = toast.loading('Processing your booking...')
-    const totalCost = calculateTotal(item.rate_per_hour)
-
-    const { error } = await supabase.from('bookings').insert([
-      {
-        equipment_id: item.id,
-        renter_id: user.id,
-        start_time: bookingTime.start,
-        end_time: bookingTime.end,
-      },
-    ])
-
-    if (error) {
-      toast.dismiss(loadingToast)
-      // ... existing error handling
-      return
-    } else {
-      try {
-        console.log("🚜 OWNER PHONE IS:", item.profiles?.phone);
-        console.log("👤 RENTER PHONE IS:", renterProfile?.phone);
-
-        await fetch(`${API_BASE_URL}/api/v1/book-machine`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            renterEmail: user.email,
-            renterName: user.user_metadata?.full_name || 'A Farmer',
-            renterPhone: renterProfile?.phone, // 👇 NEW: Send Renter's Phone
-            ownerEmail: item.profiles?.email,
-            ownerPhone: item.profiles?.phone,
-            machineName: item.title,
-            date: new Date(bookingTime.start).toDateString(),
-            totalCost: totalCost,
-          }),
-        })
-      } catch (e) {
-        console.error('Email failed', e)
-      }
-
-      toast.dismiss(loadingToast)
-      fetchData()
-      toast.success(`Booking confirmed! Total: Rs ${totalCost}`)
-    }
+    const { data, error } = await store('bookings', 'POST', {
+      equipment_id: item.id,
+      start_time: new Date(bookingTime.start).toISOString(),
+      end_time: new Date(bookingTime.end).toISOString()
+    })
+    toast.dismiss(loadingToast)
+    fetchData()
+    if (error) return toast.error(error.message)
+    toast.success(`Booking confirmed! Total: Rs ${data.total_cost}`)
   }
 
   const filteredItems = items.filter(item => {

@@ -1,12 +1,7 @@
-import dotenv from 'dotenv';
-import { app } from './app.js';
+import 'dotenv/config';
+import { start } from './server.js';
 
-dotenv.config();
-
-const PORT = process.env.PORT || 5001;
-
-app.get('/', (req, res) => res.send('Krishi Sathi Unified Backend Running 🚀'));
-
-app.listen(PORT, () => {
-    console.log(`🚀 Krishi Sathi Backend running on http://localhost:${PORT}`);
-});
+await start(
+    process.env.MONGODB_URI ||
+        'mongodb://127.0.0.1:27017/krishi_sathi?replicaSet=rs0'
+);

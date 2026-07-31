@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import {
     Leaf, Tractor, Store, Package, ShoppingBag, LogOut,
@@ -21,46 +21,20 @@ export default function Dashboard() {
 
     useEffect(() => {
         const getProfile = async () => {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) { navigate('/login'); return }
-
-            const { data } = await supabase
-                .from('profiles')
-                .select('*')
-                .eq('id', user.id)
-                .single()
-
-            if (data) {
-                setProfile(data)
-                // Fetch real counts
-                if (data.account_type === 'business' && data.business_type === 'store') {
-                    const { count: pCount } = await supabase
-                        .from('store_products')
-                        .select('*', { count: 'exact', head: true })
-                        .eq('seller_id', user.id)
-                    setProductCount(pCount || 0)
-
-                    const { data: orderItems } = await supabase
-                        .from('store_order_items')
-                        .select('order_id, product:store_products!inner(seller_id)')
-                        .eq('product.seller_id', user.id)
-                    const uniqueOrders = new Set((orderItems || []).map(i => i.order_id))
-                    setOrderCount(uniqueOrders.size)
-                } else if (data.account_type === 'farmer') {
-                    const { count: oCount } = await supabase
-                        .from('store_orders')
-                        .select('*', { count: 'exact', head: true })
-                        .eq('buyer_id', user.id)
-                    setOrderCount(oCount || 0)
-                }
-            }
+            const { data: user } = await store('me')
+            if (!user) { navigate('/store-login'); return }
+            setProfile(user)
+            const { data } = await store('stats')
+            setProductCount(data?.products || 0)
+            setOrderCount(data?.orders || 0)
         }
         getProfile()
     }, [navigate])
 
     const handleLogout = async () => {
-        await supabase.auth.signOut()
-        navigate('/login')
+        const { error } = await store('logout', 'POST')
+        if (error) return alert(error.message)
+        navigate('/store-login')
     }
 
     if (!profile) return (
@@ -142,6 +116,10 @@ export default function Dashboard() {
                     {isFarmer && (
                         <>
                             <div className="dash-nav-section-label">Tools</div>
+                            <button className="dash-nav-item" onClick={() => navigate('/advisor')}>
+                                <Leaf size={18} />
+                                <span>AI Advisory</span>
+                            </button>
                             <button className="dash-nav-item" onClick={() => navigate('/mcp')}>
                                 <MessageSquare size={18} />
                                 <span>Krishi AI Chat</span>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
@@ -29,15 +29,7 @@ export default function ListerDashboard() {
     useEffect(() => { fetchProducts() }, [])
 
     const fetchProducts = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) return
-
-        const { data, error } = await supabase
-            .from('store_products')
-            .select('*')
-            .eq('seller_id', user.id)
-            .order('created_at', { ascending: false })
-
+        const { data, error } = await store('products?mine=true')
         if (error) console.error(error)
         setProducts(data || [])
         setLoading(false)
@@ -45,7 +37,7 @@ export default function ListerDashboard() {
 
     const handleDelete = async (id) => {
         if (!window.confirm('Are you sure you want to delete this product?')) return
-        const { error } = await supabase.from('store_products').delete().eq('id', id)
+        const { error } = await store('products/' + id, 'DELETE')
         if (error) { toast.error('Delete failed'); return }
         setProducts(prev => prev.filter(p => p.id !== id))
         toast.success('Product deleted')
@@ -58,7 +50,7 @@ export default function ListerDashboard() {
             description: product.description || '',
             price: product.price || '',
             category: product.category || 'seeds',
-            stock_quantity: product.stock_quantity || 10,
+            stock_quantity: product.stock_quantity ?? 10,
             image_url: product.image_url || ''
         })
     }
@@ -69,9 +61,7 @@ export default function ListerDashboard() {
     }
 
     const saveEdit = async (id) => {
-        const { error } = await supabase
-            .from('store_products')
-            .update({
+        const { error } = await store('products/' + id, 'PATCH', {
                 title: editForm.title,
                 description: editForm.description,
                 price: Number(editForm.price),
@@ -79,7 +69,6 @@ export default function ListerDashboard() {
                 stock_quantity: Number(editForm.stock_quantity),
                 image_url: editForm.image_url || null
             })
-            .eq('id', id)
 
         if (error) { toast.error('Update failed: ' + error.message); return }
         setProducts(prev => prev.map(p => p.id === id ? { ...p, ...editForm, price: Number(editForm.price), stock_quantity: Number(editForm.stock_quantity) } : p))
@@ -88,7 +77,7 @@ export default function ListerDashboard() {
         toast.success('Product updated!')
     }
 
-    const totalValue = products.reduce((sum, p) => sum + (Number(p.price) * (p.stock_quantity || 1)), 0)
+    const totalValue = products.reduce((sum, p) => sum + (Number(p.price) * (p.stock_quantity ?? 0)), 0)
     const totalStock = products.reduce((sum, p) => sum + (p.stock_quantity || 0), 0)
     const categories = [...new Set(products.map(p => (p.category || 'other').toLowerCase()))]
 

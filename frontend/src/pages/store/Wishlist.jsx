@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { ArrowLeft, Heart, ShoppingCart, Trash2, Star } from 'lucide-react'
@@ -14,14 +14,7 @@ export default function Wishlist() {
     }, [])
 
     const fetchWishlist = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) { setLoading(false); return }
-
-        const { data } = await supabase
-            .from('wishlist')
-            .select(`id, product:store_products (*)`)
-            .eq('user_id', user.id)
-
+        const { data } = await store('wishlist')
         if (data) {
             setItems(data.map(row => ({
                 wishlist_id: row.id,
@@ -33,34 +26,17 @@ export default function Wishlist() {
     }
 
     const moveToCart = async (product) => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) return
-
-        const { data: existing } = await supabase
-            .from('cart_items')
-            .select('id')
-            .eq('user_id', user.id)
-            .eq('product_id', product.id)
-            .single()
-
-        if (existing) {
-            toast.error('Item already in cart')
-            return
-        }
-
-        const { error } = await supabase
-            .from('cart_items')
-            .insert([{ user_id: user.id, product_id: product.id, quantity: 1 }])
-
+        const { error } = await store('cart', 'POST', { product_id: product.id, quantity: 1, move: true })
+        if (error) return toast.error(error.message)
         if (!error) {
             toast.success('Moved to Cart!')
-            await supabase.from('wishlist').delete().eq('id', product.wishlist_id)
             setItems(prev => prev.filter(item => item.id !== product.id))
         }
     }
 
     const removeFromWishlist = async (wishlistId, productId) => {
-        await supabase.from('wishlist').delete().eq('id', wishlistId)
+        const { error } = await store('wishlist/' + productId, 'DELETE')
+        if (error) return toast.error(error.message)
         setItems(prev => prev.filter(item => item.id !== productId))
         toast.success('Removed from Wishlist')
     }

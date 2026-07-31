@@ -1,3 +1,4 @@
+import { store } from '@/lib/api'
 import { useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { cn } from "@/lib/utils"
@@ -59,9 +60,13 @@ export function DashboardSidebar() {
         <Link to="/dashboard" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground">
           <Settings className="h-5 w-5 shrink-0" />{!collapsed && <span>Settings</span>}
         </Link>
-        <Link to="/" className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-destructive/80 transition-colors hover:bg-destructive/5 hover:text-destructive">
+        <button onClick={async () => {
+          const { error } = await store("logout", "POST")
+          if (error) return alert(error.message)
+          window.location.assign("/")
+        }} className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-destructive/80 transition-colors hover:bg-destructive/5 hover:text-destructive">
           <LogOut className="h-5 w-5 shrink-0" />{!collapsed && <span>Log Out</span>}
-        </Link>
+        </button>
       </div>
     </aside>
   )

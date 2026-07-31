@@ -20,7 +20,7 @@ const milestones = [
   { year: '19 Feb 2026', title: 'Started Registrations', description: 'Reached our first 100 registered farmers across Platform.' },
   { year: '20 Feb 2026', title: 'Marketplace Launch', description: 'Launched the full B2B and B2C marketplace for agricultural products.' },
   { year: '20 Feb 2026', title: 'Equipment Rentals', description: 'Book tractors, harvesters, drones, and other farming equipment at affordable daily rates.' },
-  { year: '20 Feb 2026', title: 'AI Advisory', description: 'Introduced AI-powered crop advisory and pest detection tools.' },
+  { year: '20 Feb 2026', title: 'AI Advisory', description: 'Introduced AI-powered crop advisory and weather guidance.' },
 ]
 
 export default function AboutPage() {

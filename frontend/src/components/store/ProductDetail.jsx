@@ -1,22 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import toast from 'react-hot-toast'
 import {
     ArrowLeft, Star, Heart, ShoppingCart, Check, Truck, Shield,
     RotateCcw, Package, Minus, Plus, Share2
 } from 'lucide-react'
-
-const FALLBACK_PRODUCTS = [
-    { id: 'fb-1', title: 'Premium Hybrid Wheat Seeds - High Yield Variety HW-302', description: 'Premium hybrid wheat seeds engineered for maximum yield in Indian soil conditions. These HW-302 variety seeds are drought-resistant and produce strong, healthy crops with an average yield increase of 25% over traditional varieties. Ideal for Rabi season planting across Northern and Central India.', price: 450, original_price: 600, category: 'Seeds', image: '/images/wheat-seeds.jpg', rating: 4, reviews: 128, sold: 304, total: 700, discount: 25, seller: 'Krishi Sathi Seeds' },
-    { id: 'fb-2', title: 'Organic NPK Fertilizer - Balanced Growth Formula 20kg', description: 'A perfectly balanced organic NPK fertilizer with a 10-26-26 formula designed to promote strong root development, healthy foliage, and abundant flowering. Made from 100% natural ingredients, this eco-friendly fertilizer enriches the soil while nourishing your crops for sustainable farming.', price: 850, original_price: 1100, category: 'Fertilizers', image: '/images/fertilizer.jpg', rating: 4.5, reviews: 245, sold: 200, total: 250, discount: 23, seller: 'Green Earth Organics' },
-    { id: 'fb-3', title: 'Agricultural Drone - 10L Spray Capacity GPS Enabled', description: 'State-of-the-art agricultural drone with 10L spray tank capacity and advanced GPS navigation. Features include automated flight paths, precision spraying, obstacle avoidance, and real-time monitoring via mobile app. Covers up to 15 acres per charge with uniform spray distribution.', price: 125000, original_price: 150000, category: 'Equipment', image: '/images/agri-drone.jpg', rating: 4, reviews: 34, sold: 700, total: 800, discount: 17, seller: 'AgriTech Solutions' },
-    { id: 'fb-4', title: 'Bio Pesticide Spray - Neem Based Organic Protection 5L', description: 'Premium neem-based organic pesticide that provides effective protection against over 200 types of crop pests. This bio-formulation is safe for beneficial insects, humans, and the environment. OMRI listed and certified for organic farming. Works on contact and as a systemic protectant.', price: 580, original_price: 840, category: 'Pesticides', image: '/images/pesticide.jpg', rating: 4.5, reviews: 167, sold: 450, total: 500, discount: 31, seller: 'BioShield Agro' },
-    { id: 'fb-5', title: 'Drip Irrigation Kit - 1 Acre Complete Set', description: 'Complete drip irrigation system designed for 1 acre coverage. Includes main pipeline, sub-main lines, lateral tubes, drippers, filters, and all connectors. Water-efficient design saves up to 60% water compared to flood irrigation while increasing crop yield by 30%.', price: 12500, original_price: 16000, category: 'Irrigation', image: '/images/irrigation.jpg', rating: 4, reviews: 89, sold: 150, total: 300, discount: 22, seller: 'AquaFarm Systems' },
-    { id: 'fb-6', title: 'Professional Garden Tool Set - 12 Piece Kit', description: 'A comprehensive 12-piece professional garden tool set forged from high-carbon steel with ergonomic wooden handles. Includes spade, fork, hoe, rake, trowel, pruning shears, and more. Each tool features rust-resistant coating and comes with a durable carry bag.', price: 2200, original_price: 3000, category: 'Tools', image: '/images/farm-tools.jpg', rating: 4.5, reviews: 312, sold: 500, total: 600, discount: 27, seller: 'FarmPro Tools' },
-    { id: 'fb-7', title: 'Fresh Organic Vegetable Box - Weekly Supply', description: 'Farm-fresh organic vegetables delivered weekly to your doorstep. Each box contains 8-10 seasonal vegetables sourced directly from certified organic farms. Pesticide-free, chemical-free, and harvested within 24 hours of delivery for maximum freshness.', price: 699, original_price: 999, category: 'Produce', image: '/images/organic-produce.jpg', rating: 5, reviews: 456, sold: 800, total: 1000, discount: 30, seller: 'Farm2Table Fresh' },
-    { id: 'fb-8', title: 'Premium Basmati Rice Seeds - Long Grain Variety', description: 'Superior quality Basmati rice seeds known for their aromatic fragrance and extra-long grain length. These seeds yield rice with a length-to-breadth ratio of 3:1 and have excellent cooking qualities. Best suited for alluvial soil with good water availability.', price: 380, original_price: 500, category: 'Seeds', image: '/images/wheat-seeds.jpg', rating: 4, reviews: 98, sold: 280, total: 400, discount: 24, seller: 'Krishi Sathi Seeds' },
-]
 
 export default function ProductDetail() {
     const { id } = useParams()
@@ -34,80 +23,30 @@ export default function ProductDetail() {
     }, [id])
 
     const fetchProduct = async () => {
-        // Try from Supabase first
-        const { data, error } = await supabase
-            .from('store_products')
-            .select('*')
-            .eq('id', id)
-            .single()
-
-        if (data) {
-            setProduct({
-                ...data,
-                image: data.image_url || '/images/wheat-seeds.jpg',
-                original_price: data.original_price || Math.round(data.price * 1.3),
-                rating: data.rating || 4,
-                reviews: data.reviews || Math.floor(Math.random() * 300) + 20,
-                sold: data.sold || Math.floor(Math.random() * 500) + 50,
-                total: data.total || 700,
-                discount: data.discount || Math.round((1 - data.price / (data.original_price || Math.round(data.price * 1.3))) * 100),
-                seller: data.seller || 'Krishi Sathi Store',
-                description: data.description || 'High quality agricultural product.'
-            })
-        } else {
-            // Fallback
-            const fb = FALLBACK_PRODUCTS.find(p => p.id === id)
-            if (fb) setProduct(fb)
-        }
+        const { data } = await store('products/' + id)
+        setProduct(data && { ...data, image: data.image_url || '/images/wheat-seeds.jpg' })
         setLoading(false)
     }
 
     const checkWishlist = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) return
-        const { data } = await supabase
-            .from('wishlist')
-            .select('id')
-            .eq('user_id', user.id)
-            .eq('product_id', id)
-            .single()
-        if (data) setWishlisted(true)
+        const { data } = await store('wishlist')
+        setWishlisted(data?.some(row => row.product_id === id) || false)
     }
 
     const handleAddToCart = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) { toast.error('Please login to shop'); navigate('/login'); return }
-
-        const { data: existing } = await supabase
-            .from('cart_items')
-            .select('id, quantity')
-            .eq('user_id', user.id)
-            .eq('product_id', product.id)
-            .single()
-
-        if (existing) {
-            await supabase.from('cart_items').update({ quantity: existing.quantity + quantity }).eq('id', existing.id)
-        } else {
-            await supabase.from('cart_items').insert([{ user_id: user.id, product_id: product.id, quantity }])
-        }
+        const { error } = await store('cart', 'POST', { product_id: product.id, quantity })
+        if (error) return toast.error(error.message)
         toast.success('Added to cart!')
         setAddedToCart(true)
         setTimeout(() => setAddedToCart(false), 2500)
     }
 
     const toggleWishlist = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) { toast.error('Please login'); navigate('/login'); return }
-
-        if (wishlisted) {
-            await supabase.from('wishlist').delete().eq('user_id', user.id).eq('product_id', product.id)
-            setWishlisted(false)
-            toast.success('Removed from wishlist')
-        } else {
-            await supabase.from('wishlist').insert([{ user_id: user.id, product_id: product.id }])
-            setWishlisted(true)
-            toast.success('Added to wishlist')
-        }
+        const { error } = wishlisted
+            ? await store('wishlist/' + product.id, 'DELETE')
+            : await store('wishlist', 'POST', { product_id: product.id })
+        if (error) return toast.error(error.message)
+        setWishlisted(!wishlisted)
     }
 
     if (loading) {

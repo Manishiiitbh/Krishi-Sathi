@@ -81,6 +81,7 @@ export default function App() {
           DASHBOARD ROUTES (from KrishiSathi-Frontend)
           These use Tailwind — NO scope wrapper needed
           ══════════════════════════════════════════════ */}
+      <Route element={<ProtectedRoute />}>
       <Route path="/dashboard" element={<DashboardLayout />}>
         <Route index element={<DashboardPage />} />
         <Route path="buying" element={<BuyingCenterPage />} />
@@ -90,14 +91,19 @@ export default function App() {
         <Route path="financials" element={<FinancialsPage />} />
         <Route path="schemes" element={<DashboardSchemesPage />} />
       </Route>
+      </Route>
 
       {/* ══════════════════════════════════════════════
           CROP SELLING PORTAL (from Crop_Selling-Portal)
           Wrapped in .crop-portal-scope to isolate CSS
           ══════════════════════════════════════════════ */}
       <Route path="/crop-portal" element={withCropScope(CropAuth)} />
-      <Route path="/crop-portal/store" element={withCropScope(CropStoreDashboard)} />
-      <Route path="/crop-portal/farmer" element={withCropScope(CropFarmerDashboard)} />
+      <Route element={<ProtectedRoute cropRole="store_owner" />}>
+        <Route path="/crop-portal/store" element={withCropScope(CropStoreDashboard)} />
+      </Route>
+      <Route element={<ProtectedRoute cropRole="farmer" />}>
+        <Route path="/crop-portal/farmer" element={withCropScope(CropFarmerDashboard)} />
+      </Route>
 
       {/* ══════════════════════════════════════════════
           STORE LOGIN (from Krishisathi-Dashboard)
@@ -125,9 +131,11 @@ export default function App() {
           BUSINESS-ONLY ROUTES
           Wrapped in .store-scope to isolate CSS
           ══════════════════════════════════════════════ */}
-      <Route element={<ProtectedRoute allowedRoles={['business']} />}>
-        <Route path="/lister" element={withStoreScope(Lister)} />
+      <Route element={<ProtectedRoute businessType="tractor" />}>
         <Route path="/equipment-lister" element={withStoreScope(EquipmentLister)} />
+      </Route>
+      <Route element={<ProtectedRoute businessType="store" />}>
+        <Route path="/lister" element={withStoreScope(Lister)} />
         <Route path="/store/add" element={withStoreScope(AddProduct)} />
         <Route path="/business-orders" element={withStoreScope(BusinessOrders)} />
       </Route>

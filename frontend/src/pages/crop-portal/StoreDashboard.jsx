@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { cropSupabase as supabase } from '@/lib/supabaseClient';
+import { cropApi } from '@/lib/api'
 import {
   Plus, ShoppingCart, History, Package, Weight, IndianRupee,
   TrendingUp, TrendingDown, Loader2, AlertCircle, ChevronDown, ChevronUp
@@ -29,18 +29,12 @@ export default function StoreDashboard() {
   };
 
   const fetchCrops = async () => {
-    const { data } = await supabase.from('msp_rates').select('*');
+    const { data } = await cropApi('rates');
     if (data) setCrops(data);
   };
 
   const fetchMyListings = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data } = await supabase
-      .from('store_listings')
-      .select(`id, offered_price_per_kg, required_weight_kg, is_active, created_at, msp_rates ( id, crop_name, msp_per_kg )`)
-      .eq('store_id', user.id)
-      .order('created_at', { ascending: false });
-
+    const { data } = await cropApi('listings');
     if (data) {
       setMyListings(data);
       setStats(prev => ({
@@ -51,20 +45,7 @@ export default function StoreDashboard() {
   };
 
   const fetchPurchaseHistory = async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data } = await supabase
-      .from('transactions')
-      .select(`
-        id, sold_weight_kg, total_earnings, created_at,
-        profiles:farmer_id ( name, id ),
-        store_listings!inner (
-          store_id,
-          msp_rates ( crop_name )
-        )
-      `)
-      .eq('store_listings.store_id', user.id)
-      .order('created_at', { ascending: false });
-
+    const { data } = await cropApi('transactions');
     if (data) {
       setPurchaseHistory(data);
       const totalSpent = data.reduce((sum, r) => sum + (r.total_earnings || 0), 0);
@@ -83,14 +64,11 @@ export default function StoreDashboard() {
     if (!selectedCrop || !price || !weight) return;
 
     setSubmitting(true);
-    const { data: { user } } = await supabase.auth.getUser();
-
-    const { error } = await supabase.from('store_listings').insert([{
-      store_id: user.id,
+    const { error } = await cropApi('listings', 'POST', {
       crop_id: parseInt(selectedCrop),
       offered_price_per_kg: parseFloat(price),
       required_weight_kg: parseFloat(weight)
-    }]);
+    });
 
     if (error) {
       alert(error.message);
@@ -119,6 +97,11 @@ export default function StoreDashboard() {
     <div className="container animate-fadeIn" style={{ paddingTop: '32px', paddingBottom: '48px' }}>
       {/* Page Header */}
       <div className="page-header">
+        <button type="button" className="btn btn-secondary" onClick={async () => {
+          const { error } = await cropApi('logout', 'POST');
+          if (error) return alert(error.message);
+          window.location.assign('/crop-portal');
+        }}>Sign out</button>
         <h1 className="page-title">Buyer Dashboard</h1>
         <p className="page-subtitle">Manage your crop requirements and track purchases from farmers</p>
       </div>

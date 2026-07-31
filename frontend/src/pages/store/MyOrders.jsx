@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
@@ -32,27 +32,7 @@ export default function MyOrders() {
 
     const fetchMyOrders = async () => {
         try {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) { setLoading(false); return }
-
-            const { data, error } = await supabase
-                .from('store_orders')
-                .select(`
-                    id,
-                    total_amount,
-                    status,
-                    created_at,
-                    items:store_order_items (
-                        id,
-                        quantity,
-                        price_at_purchase,
-                        product_id,
-                        product:store_products (title, category, image_url)
-                    )
-                `)
-                .eq('buyer_id', user.id)
-                .order('created_at', { ascending: false })
-
+            const { data, error } = await store('orders')
             if (error) {
                 console.error('Error fetching orders:', error)
             } else {
@@ -67,35 +47,8 @@ export default function MyOrders() {
     const handleReorder = async (order) => {
         setReorderingId(order.id)
         try {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) { toast.error('Please login to reorder'); navigate('/login'); return }
-
-            for (const item of (order.items || [])) {
-                const productId = item.product_id
-
-                const { data: existing } = await supabase
-                    .from('cart_items')
-                    .select('id, quantity')
-                    .eq('user_id', user.id)
-                    .eq('product_id', productId)
-                    .single()
-
-                if (existing) {
-                    await supabase
-                        .from('cart_items')
-                        .update({ quantity: existing.quantity + (item.quantity || 1) })
-                        .eq('id', existing.id)
-                } else {
-                    await supabase
-                        .from('cart_items')
-                        .insert([{
-                            user_id: user.id,
-                            product_id: productId,
-                            quantity: item.quantity || 1
-                        }])
-                }
-            }
-
+            const { error } = await store('orders/' + order.id + '/reorder', 'POST')
+            if (error) throw error
             toast.success('Items added to cart!')
             setTimeout(() => navigate('/cart'), 1000)
         } catch {
@@ -291,7 +244,7 @@ export default function MyOrders() {
                                                     <div className="order-detail-row">
                                                         <span className="order-detail-label">Shipping</span>
                                                         <span className="order-detail-value green">
-                                                            {Number(order.total_amount) >= 5000 ? 'Free' : 'Rs 99'}
+                                                            {order.shipping ? 'Rs ' + order.shipping : 'Free'}
                                                         </span>
                                                     </div>
                                                 </div>

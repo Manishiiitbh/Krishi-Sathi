@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import {
     ArrowLeft, Package, Clock, CheckCircle, Truck,
@@ -29,26 +29,7 @@ export default function BusinessOrders() {
     }, [])
 
     const fetchIncomingOrders = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) return
-
-        const { data, error } = await supabase
-            .from('store_order_items')
-            .select(`
-                id,
-                quantity,
-                price_at_purchase,
-                product:store_products!inner (title, seller_id, category),
-                order:store_orders (
-                    id,
-                    status,
-                    created_at,
-                    total_amount,
-                    buyer:profiles (full_name, phone, email)
-                )
-            `)
-            .eq('product.seller_id', user.id)
-
+        const { data, error } = await store('sales')
         if (error) {
             console.error('Error fetching sales:', error.message)
             setErrorMsg(error.message)
@@ -64,11 +45,8 @@ export default function BusinessOrders() {
     }
 
     const updateOrderStatus = async (orderId, newStatus) => {
-        const { error } = await supabase
-            .from('store_orders')
-            .update({ status: newStatus })
-            .eq('id', orderId)
-
+        const { error } = await store('sales/' + orderId, 'PATCH', { status: newStatus })
+        if (error) return setErrorMsg(error.message)
         if (!error) {
             setSales(prev => prev.map(s =>
                 s.order?.id === orderId

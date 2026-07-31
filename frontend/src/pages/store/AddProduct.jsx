@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { ArrowLeft, Upload, Package, Tag, IndianRupee, FileText, Hash, Image } from 'lucide-react'
@@ -36,20 +36,14 @@ export default function AddProduct() {
         setLoading(true)
 
         try {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) throw new Error('You must be logged in')
-
-            const { error } = await supabase
-                .from('store_products')
-                .insert([{
-                    seller_id: user.id,
+            const { error } = await store('products', 'POST', {
                     title: formData.title,
                     description: formData.description,
                     price: Number(formData.price),
                     category: formData.category,
                     stock_quantity: Number(formData.stock_quantity),
                     image_url: formData.image_url || null
-                }])
+                })
 
             if (error) throw error
 

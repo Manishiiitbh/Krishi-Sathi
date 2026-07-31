@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cropSupabase as supabase } from '@/lib/supabaseClient';
+import { cropApi } from '@/lib/api'
 import { useNavigate } from 'react-router-dom';
 import { Sprout, Store, Mail, Lock, ArrowRight, Loader2 } from 'lucide-react';
 
@@ -12,53 +12,13 @@ export default function Auth() {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleSignUp = async () => {
-    setLoading(true);
-    setError('');
-    const { data, error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { role } }
-    });
-
-    if (signUpError) {
-      setError(signUpError.message);
-      setLoading(false);
-      return;
-    }
-
-    await supabase.from('profiles').insert([{ id: data.user.id, role }]);
-    setError('');
-    setMode('login');
-    setLoading(false);
-  };
-
-  const handleLogin = async () => {
-    setLoading(true);
-    setError('');
-    const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
-
-    if (loginError) {
-      setError(loginError.message);
-      setLoading(false);
-      return;
-    }
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', data.user.id)
-      .single();
-
-    if (profile?.role === 'store_owner') navigate('/crop-portal/store');
-    if (profile?.role === 'farmer') navigate('/crop-portal/farmer');
-    setLoading(false);
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (mode === 'login') handleLogin();
-    else handleSignUp();
+    setLoading(true);
+    const { data, error } = await cropApi(mode === 'login' ? 'login' : 'register', 'POST', { email, password, role });
+    setLoading(false);
+    if (error) return setError(error.message);
+    navigate(data.role === 'store_owner' ? '/crop-portal/store' : '/crop-portal/farmer');
   };
 
   return (
@@ -70,7 +30,7 @@ export default function Auth() {
             Connecting Farmers Directly to Buyers
           </div>
           <div className="auth-hero-subtitle">
-            A transparent marketplace where farmers get fair prices and buyers source quality produce. Compare with government MSP in real-time.
+            A transparent marketplace where farmers get fair prices and buyers source quality produce. Compare with the 2024–25 MSP reference rates.
           </div>
           <div className="auth-hero-stats">
             <div>
@@ -199,7 +159,7 @@ export default function Auth() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={8}
                   style={{ paddingLeft: '36px' }}
                 />
               </div>

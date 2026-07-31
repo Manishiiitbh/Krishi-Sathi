@@ -1,3 +1,5 @@
+import { request } from '@/lib/api'
+import toast from 'react-hot-toast'
 import { useState } from 'react'
 import { Navbar } from '@/components/Navbar'
 import { Footer } from '@/components/Footer'
@@ -29,7 +31,12 @@ export default function ContactPage() {
   const [formData, setFormData] = useState({ name: '', email: '', phone: '', category: '', subject: '', message: '' })
   const [submitted, setSubmitted] = useState(false)
   const [expandedFaq, setExpandedFaq] = useState(null)
-  const handleSubmit = (e) => { e.preventDefault(); setSubmitted(true); setTimeout(() => { setSubmitted(false); setFormData({ name: '', email: '', phone: '', category: '', subject: '', message: '' }) }, 4000) }
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    const { error } = await request('contact', 'POST', formData)
+    if (error) return toast.error(error.message)
+    setSubmitted(true)
+    setTimeout(() => { setSubmitted(false); setFormData({ name: '', email: '', phone: '', category: '', subject: '', message: '' }) }, 4000) }
 
   return (
     <main>

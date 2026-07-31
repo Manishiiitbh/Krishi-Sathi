@@ -4,7 +4,7 @@ const bentoCards = [
   { title: 'Marketplace Access', description: 'Buy seeds, fertilizers, and equipment at the best prices. Sell your produce directly to buyers without middlemen.', icon: ShoppingCart, image: '/images/fresh-produce.jpg', className: 'md:col-span-2 md:row-span-2', bg: 'bg-mint', fg: 'text-foreground', size: 'large' },
   { title: 'Government Schemes & MSP', description: 'Stay updated with the latest government subsidies, PM-KISAN, crop insurance, and MSP rates.', icon: FileText, className: 'md:col-span-1 md:row-span-2', bg: 'bg-lavender', fg: 'text-foreground', size: 'tall', items: ['PM-KISAN Samman Nidhi', 'Fasal Bima Yojana', 'Soil Health Card', 'Kisan Credit Card', 'eNAM Registration'] },
   { title: 'Weather Forecast', description: 'Get hyperlocal weather predictions and agricultural advisories for your exact location.', icon: CloudSun, className: 'md:col-span-1', bg: 'bg-soft-blue', fg: 'text-foreground', size: 'small', stat: '7-Day', statLabel: 'Forecast' },
-  { title: 'Smart Advisory', description: 'AI-powered crop recommendations, pest detection, and soil analysis for maximum yield.', icon: BrainCircuit, className: 'md:col-span-2', bg: 'bg-cream', fg: 'text-foreground', size: 'wide' },
+  { title: 'Smart Advisory', description: 'AI-powered crop recommendations, weather guidance, and soil analysis for maximum yield.', icon: BrainCircuit, className: 'md:col-span-2', bg: 'bg-cream', fg: 'text-foreground', size: 'wide' },
 ]
 
 export function FeaturesSection() {

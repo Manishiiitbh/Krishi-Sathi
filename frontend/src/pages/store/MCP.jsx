@@ -48,6 +48,7 @@ const KrishiChat = () => {
             });
 
             const data = await response.json();
+            if (!response.ok) throw new Error(data.message)
             const botMsg = { sender: 'bot', text: data.reply, timestamp: new Date() };
             setMessages(prev => [...prev, botMsg]);
 

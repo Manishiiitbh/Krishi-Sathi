@@ -1,3 +1,5 @@
+import { store } from '@/lib/api'
+import toast from 'react-hot-toast'
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Eye, EyeOff, Mail, Lock, ArrowRight } from "lucide-react"
@@ -11,9 +13,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState("")
   const navigate = useNavigate()
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    navigate("/dashboard")
+    const { error } = await store('login', 'POST', { email, password })
+    if (error) return toast.error(error.message)
+    navigate("/store-dashboard")
   }
 
   return (

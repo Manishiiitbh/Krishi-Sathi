@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { supabase } from '@/lib/supabaseClient'
+import { store } from '@/lib/api'
 import toast from 'react-hot-toast'
 import { ArrowLeft, Minus, Plus, Trash2, ShoppingBag, Truck, Shield, Tag, CheckCircle } from 'lucide-react'
 
@@ -14,15 +14,8 @@ export default function Cart() {
     useEffect(() => { fetchCart() }, [])
 
     const fetchCart = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) { setLoading(false); return }
-
-        const { data } = await supabase
-            .from('cart_items')
-            .select(`id, quantity, product:store_products (*)`)
-            .eq('user_id', user.id)
-            .order('created_at')
-
+        const { data, error } = await store('cart')
+        if (error) toast.error(error.message)
         if (data) {
             const formatted = data.map(item => ({
                 cart_id: item.id,
@@ -39,30 +32,23 @@ export default function Cart() {
         const newQty = currentQty + change
         if (newQty < 1) return
 
-        const { error } = await supabase
-            .from('cart_items')
-            .update({ quantity: newQty })
-            .eq('id', cartId)
-
-        if (!error) {
-            setCartItems(prev => prev.map(item =>
-                item.cart_id === cartId ? { ...item, quantity: newQty } : item
-            ))
-        } else {
-            toast.error('Error updating quantity')
-        }
+        const { error } = await store('cart/' + cartId, 'PATCH', { quantity: newQty })
+        if (error) return toast.error(error.message)
+        setCartItems(prev => prev.map(item =>
+            item.cart_id === cartId ? { ...item, quantity: newQty } : item
+        ))
     }
 
     const removeItem = async (cartId) => {
-        await supabase.from('cart_items').delete().eq('id', cartId)
+        const { error } = await store('cart/' + cartId, 'DELETE')
+        if (error) return toast.error(error.message)
         setCartItems(prev => prev.filter(item => item.cart_id !== cartId))
         toast.success('Removed from cart')
     }
 
     const clearCart = async () => {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) return
-        await supabase.from('cart_items').delete().eq('user_id', user.id)
+        const { error } = await store('cart', 'DELETE')
+        if (error) return toast.error(error.message)
         setCartItems([])
         toast.success('Cart cleared')
     }
@@ -70,40 +56,8 @@ export default function Cart() {
     const handleCheckout = async () => {
         setCheckoutLoading(true)
         try {
-            const { data: { user } } = await supabase.auth.getUser()
-            if (!user) { toast.error('Please login to checkout'); navigate('/login'); return }
-
-            // 1. Create the order
-            const { data: order, error: orderError } = await supabase
-                .from('store_orders')
-                .insert([{
-                    buyer_id: user.id,
-                    total_amount: total,
-                    status: 'pending'
-                }])
-                .select()
-                .single()
-
-            if (orderError) throw orderError
-
-            // 2. Create order items
-            const orderItems = cartItems.map(item => ({
-                order_id: order.id,
-                product_id: item.id,
-                price_at_purchase: item.price,
-                quantity: item.quantity
-            }))
-
-            const { error: itemsError } = await supabase
-                .from('store_order_items')
-                .insert(orderItems)
-
-            if (itemsError) throw itemsError
-
-            // 3. Clear cart
-            await supabase.from('cart_items').delete().eq('user_id', user.id)
-
-            // 4. Done
+            const { error } = await store('checkout', 'POST')
+            if (error) throw error
             setCartItems([])
             setCheckoutDone(true)
             toast.success('Order placed successfully!')

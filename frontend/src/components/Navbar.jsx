@@ -12,7 +12,7 @@ const navLinks = [
     href: '/services',
   },
   { label: 'Schemes', href: '/schemes' },
-  { label: 'Ai Advisory', href: '/advisory' },
+  { label: 'AI Advisory', href: '/advisory' },
   { label: 'Contact', href: '/contact' },
   { label: 'Selling Store', href: '/crop-portal' },
 ]

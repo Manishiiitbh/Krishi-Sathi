@@ -9,8 +9,8 @@ export default function ProductCard({ product, wishlisted, onAddToCart, onToggle
 
     const hasDiscount = product.discount && product.discount > 0
 
-    const handleAddToCart = () => {
-        onAddToCart(product)
+    const handleAddToCart = async () => {
+        if (!await onAddToCart(product)) return
         setAddedToCart(true)
         setTimeout(() => setAddedToCart(false), 2000)
     }

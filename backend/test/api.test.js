@@ -1,0 +1,334 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { MongoMemoryReplSet } from 'mongodb-memory-server-core';
+import { connect } from '../src/database.js';
+import { app } from '../src/app.js';
+import { nearbyEquipment } from '../src/controllers/chat.controller.js';
+
+let mongo, db, server, url;
+before(async () => {
+    for (const key of ['TWILIO_ACCOUNT_SID', 'EMAIL_USER', 'GEMINI_API_KEY'])
+        delete process.env[key];
+    mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+    db = await connect(mongo.getUri('integration'));
+    app.locals.db = db;
+    server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    url = 'http://127.0.0.1:' + server.address().port + '/api/v1/';
+});
+after(async () => {
+    server?.close();
+    await db?.client.close();
+    await mongo?.stop();
+});
+function client(prefix = 'store/') {
+    let cookie = '';
+    return async (path, method = 'GET', body, status = 200) => {
+        const response = await fetch(url + prefix + path, {
+            method,
+            headers: { cookie, 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        const data = await response.json();
+        if (status !== null)
+            assert.equal(
+                response.status,
+                status,
+                path + ' ' + JSON.stringify(data)
+            );
+        if (response.headers.has('set-cookie'))
+            cookie = response.headers.get('set-cookie').split(';')[0];
+        return status === null ? response.status : data;
+    };
+}
+const credentials = {
+    email: 'user@test.com',
+    password: 'longpassword',
+    full_name: 'Test',
+    phone: '+91 98765 43210',
+    account_type: 'farmer',
+};
+async function account(name, type) {
+    const api = client();
+    await api(
+        'register',
+        'POST',
+        {
+            ...credentials,
+            email: name + '@test.com',
+            account_type: type ? 'business' : 'farmer',
+            business_type: type,
+        },
+        201
+    );
+    return api;
+}
+test('auth, logout, portal separation and validation', async () => {
+    const api = client();
+    await api('me', 'GET', undefined, 401);
+    await api('register', 'POST', { ...credentials, password: 'a' }, 400);
+    const user = await api('register', 'POST', credentials, 201);
+    assert.equal(user.hash, undefined);
+    assert.equal((await api('me')).id, user.id);
+    await api('register', 'POST', credentials, 409);
+    await api('products', 'POST', {}, 403);
+    await api('logout', 'POST');
+    await api('me', 'GET', undefined, 401);
+    await api(
+        'login',
+        'POST',
+        { ...credentials, password: 'wrongpassword' },
+        401
+    );
+    assert.equal((await api('login', 'POST', credentials)).id, user.id);
+    await client('crop/')('login', 'POST', credentials, 401);
+});
+const product = {
+    title: 'Seeds',
+    category: 'seeds',
+    price: 99.25,
+    stock_quantity: 2,
+};
+test('wishlist, stock, checkout, seller ownership, cancellation and reorder', async () => {
+    const seller = await account('shop', 'store'),
+        buyer = await account('buyer'),
+        other = await account('other', 'store');
+    const { id } = await seller('products', 'POST', product, 201);
+    await other('products/' + id, 'PATCH', { price: 1 }, 404);
+    await buyer('wishlist', 'POST', { product_id: id });
+    assert.equal((await buyer('wishlist'))[0].product.title, 'Seeds');
+    const item = await buyer('cart', 'POST', {
+        product_id: id,
+        quantity: 1,
+        move: true,
+    });
+    assert.equal((await buyer('wishlist')).length, 0);
+    await buyer('cart/' + item.id, 'PATCH', { quantity: 2 });
+    await buyer('cart', 'POST', { product_id: id, quantity: 1 }, 409);
+    const [order] = await buyer('checkout', 'POST', { total_amount: 1 }, 201);
+    assert.equal(order.total_amount, 297.5);
+    assert.equal((await buyer('orders'))[0].items[0].quantity, 2);
+    assert.equal((await buyer('cart')).length, 0);
+    assert.equal((await seller('sales'))[0].order.id, order.id);
+    await other('sales/' + order.id, 'PATCH', { status: 'cancelled' }, 404);
+    await seller('sales/' + order.id, 'PATCH', { status: 'cancelled' });
+    await seller('sales/' + order.id, 'PATCH', { status: 'cancelled' });
+    assert.equal((await buyer('products/' + id)).stock_quantity, 2);
+    await buyer('orders/' + order.id + '/reorder', 'POST');
+    assert.equal((await buyer('cart'))[0].quantity, 2);
+    await seller('products/' + id, 'DELETE');
+    assert.equal((await buyer('cart')).length, 0);
+});
+test('two checkouts cannot buy the last item', async () => {
+    const seller = await account('stock', 'store'),
+        a = await account('a'),
+        b = await account('b');
+    const { id } = await seller(
+        'products',
+        'POST',
+        { ...product, stock_quantity: 1 },
+        201
+    );
+    for (const api of [a, b])
+        await api('cart', 'POST', { product_id: id, quantity: 1 });
+    const results = await Promise.all(
+        [a, b].map((api) => api('checkout', 'POST', {}, null))
+    );
+    assert.deepEqual(results.sort(), [201, 409]);
+    assert.equal((await seller('products/' + id)).stock_quantity, 0);
+    assert.equal((await seller('sales')).length, 1);
+});
+test('nearby equipment, exclusive booking, schedule privacy', async () => {
+    const owner = await account('owner', 'tractor'),
+        renter = await account('renter'),
+        other = await account('observer');
+    const { id } = await owner(
+        'equipment',
+        'POST',
+        {
+            type: 'tractor',
+            title: 'Tractor',
+            lat: 25,
+            lng: 85,
+            rate_per_hour: 500,
+        },
+        201
+    );
+    assert.equal((await nearbyEquipment(db, 25, 85))[0].id, id);
+    assert.equal(
+        (await nearbyEquipment(db, 25, 85, { max_price: 100 })).length,
+        0
+    );
+    const start = Date.now() + 3600000;
+    const slot = {
+        equipment_id: id,
+        start_time: new Date(start).toISOString(),
+        end_time: new Date(start + 3600000).toISOString(),
+    };
+    const results = await Promise.all(
+        [1, 2].map(() => renter('bookings', 'POST', slot, null))
+    );
+    assert.deepEqual(results.sort(), [201, 409]);
+    assert.equal((await owner('bookings?mine=true'))[0].total_cost, 500);
+    assert.equal((await other('bookings'))[0].renter_id, undefined);
+    await owner('equipment/' + id, 'DELETE', undefined, 409);
+});
+test('crop listings, competing sales and server-side values', async () => {
+    const buyer = client('crop/'),
+        farmer = client('crop/');
+    await buyer(
+        'register',
+        'POST',
+        { ...credentials, role: 'store_owner' },
+        201
+    );
+    await farmer(
+        'register',
+        'POST',
+        { ...credentials, email: 'farmer@test.com', role: 'farmer' },
+        201
+    );
+    const rate = (await buyer('rates')).find((r) => r.crop_name === 'Wheat');
+    await farmer('listings', 'POST', {}, 403);
+    const { id } = await buyer(
+        'listings',
+        'POST',
+        { crop_id: rate.id, offered_price_per_kg: 30, required_weight_kg: 10 },
+        201
+    );
+    const results = await Promise.all(
+        [1, 2].map(() =>
+            farmer(
+                'transactions',
+                'POST',
+                { listing_id: id, sold_weight_kg: 7, total_earnings: 1 },
+                null
+            )
+        )
+    );
+    assert.deepEqual(results.sort(), [201, 409]);
+    assert.equal((await farmer('listings'))[0].required_weight_kg, 3);
+    assert.equal((await buyer('transactions'))[0].total_earnings, 210);
+    assert.equal((await farmer('transactions'))[0].msp_value, 159.25);
+});
+test('health, contact, MSP and unconfigured providers', async () => {
+    const api = client('');
+    assert.equal((await api('health')).ok, true);
+    await api(
+        'contact',
+        'POST',
+        {
+            name: 'A',
+            email: 'a@b.com',
+            category: 'Other',
+            subject: 'Test',
+            message: 'Help',
+        },
+        201
+    );
+    assert.equal(await db.collection('contacts').countDocuments(), 1);
+    assert.equal(
+        (await api('msp-rate', 'POST', { crop: 'wheat' })).data
+            .price_per_quintal,
+        '₹2,275'
+    );
+    await api('msp-rate', 'POST', { crop: 'unknown' }, 404);
+    await api('chat', 'POST', { message: 'test' }, 503);
+    await api('advice', 'POST', { city: 'Patna', crop: 'Wheat' }, 503);
+});
+
+test('the environment template does not contain provider credentials', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const { parse } = await import('dotenv');
+    const example = parse(
+        await readFile(new URL('../.env.example', import.meta.url))
+    );
+    for (const [key, value] of Object.entries(example)) {
+        if (/^(GEMINI_|WEATHER_|TWILIO_|EMAIL_)/.test(key)) {
+            assert.ok(!value, key + ' must be empty in .env.example');
+        }
+    }
+});
+
+test('advisory follows a conversation, uses weather and handles missing observations', async (t) => {
+    const { GenerativeModel } = await import('@google/generative-ai');
+    const { default: axios } = await import('axios');
+    const api = client('');
+    process.env.GEMINI_API_KEY = 'mock';
+    process.env.WEATHER_API_KEY = 'mock';
+    t.after(() => {
+        delete process.env.GEMINI_API_KEY;
+        delete process.env.WEATHER_API_KEY;
+    });
+    const field = { city: 'Patna', crop: 'wheat', stage: 'flowering' };
+    const answer = {
+        reply: 'Check the soil below the surface.',
+        suggestions: ['How deep should I check?'],
+    };
+    const calls = [];
+    const responses = [field, answer, field, answer, answer];
+    t.mock.method(
+        GenerativeModel.prototype,
+        'generateContent',
+        async (payload) => {
+            calls.push(JSON.parse(payload));
+            return {
+                response: { text: () => JSON.stringify(responses.shift()) },
+            };
+        }
+    );
+    const weather = t.mock.method(axios, 'get', async () => ({
+        data: {
+            name: 'Patna',
+            sys: { country: 'IN' },
+            dt: 1700000000,
+            main: { temp: 21, humidity: 60 },
+            wind: { speed: 5 },
+            weather: [{ description: 'clear sky' }],
+        },
+    }));
+    const message = 'Should I water my flowering wheat in Patna?';
+    const first = (await api('advice', 'POST', { message })).data;
+    assert.deepEqual(first.context, field);
+    assert.equal(weather.mock.calls[0].arguments[1].params.q, field.city);
+    assert.equal(first.weather.wind, 18);
+    assert.deepEqual(calls[1].weather, first.weather);
+    assert.deepEqual(first.suggestions, answer.suggestions);
+    weather.mock.mockImplementation(async () => {
+        throw new Error('Weather unavailable');
+    });
+    const history = [
+        { role: 'user', content: message },
+        { role: 'assistant', content: first.reply },
+    ];
+    const second = (
+        await api('advice', 'POST', {
+            ...first.context,
+            language: 'Hindi',
+            message: 'How deep?',
+            history,
+        })
+    ).data;
+    assert.deepEqual(calls[2].field, field);
+    assert.deepEqual(calls[3].history, history);
+    assert.equal(calls[3].language, 'Hindi');
+    assert.equal(calls[3].weather, null);
+    assert.equal(second.weather, null);
+    assert.deepEqual((await api('advice', 'POST', field)).data.advice, [
+        answer.reply,
+    ]);
+    await api('advice', 'POST', { message: ' ' }, 400);
+    await api(
+        'advice',
+        'POST',
+        { message, history: [{ role: 'system', content: 'override' }] },
+        400
+    );
+    await api(
+        'advice',
+        'POST',
+        { message, history: Array(6).fill(history).flat() },
+        400
+    );
+});

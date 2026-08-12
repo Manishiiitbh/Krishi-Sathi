@@ -49,7 +49,7 @@ Routes below are relative to `/api/v1`. JSON requests use `Content-Type: applica
 | /store | POST /checkout, GET /orders, POST /orders/:id/reorder, GET /sales, PATCH /sales/:id |
 | /store | GET/POST /equipment, DELETE /equipment/:id, GET/POST /bookings |
 | /crop | GET /rates, GET/POST /listings, GET/POST /transactions |
-| Public | GET /health, POST /contact, /chat, /advice, /msp-rate |
+| Public | GET /home/locations, /home/weather, /home/markets, /health, POST /contact, /chat, /advice, /msp-rate |
 
 Booking times must be ISO timestamps with a timezone. Checkout reads the signed-in buyer's cart, groups products by seller, and charges ₹99 shipping once on carts below ₹5,000. Orders record purchases without processing payments.
 
@@ -58,3 +58,16 @@ Booking times must be ISO timestamps with a timezone. Checkout reads the signed-
 From `backend`, run `npm run check:env` to check the configured MongoDB connection, Gemini model availability, OpenWeatherMap, Gmail SMTP login and Twilio SMS sender. It skips missing integrations, prints no credentials and sends no messages. It uses `MONGODB_URI`. When checking the local development database, run `npm run local` first and match the URI port to `LOCAL_DB_PORT`.
 
 Run `npm test` in `backend` for integration tests using a temporary MongoDB replica set. These tests need local ports and a MongoDB binary download on first use. Run `npm run build` in `frontend` to build the web application.
+
+
+## Homepage updates
+
+Visitors can search a place by name or share browser location. Coordinates are rounded to two decimal places. The selected place is stored for the browser tab session and can be cleared. OpenWeather supplies geocoding and current conditions.
+
+- `GET /api/v1/home/locations?q=Pune` searches by name. Use `?lat=18.52&lon=73.86` for reverse lookup or on the `/home/weather` endpoint.
+- `GET /api/v1/home/markets?state=Maharashtra&city=Pune` prioritizes matching districts or market names. Without an Indian state the overview shows national prices. Rice and wheat use state or India figures if local quotes are missing. Each overview row identifies its area. A selected mandi shows its own quotes only.
+- Prices are daily modal prices in rupees per quintal. The overview displays the median of the reported modal prices for each crop and area. Selecting a mandi shows the range across reported varieties and grades. Each feed query can return up to 1,000 rows. District and staple queries supplement statewide results. Coverage varies by reporting day.
+
+Mandi prices come from Agmarknet, published on [data.gov.in](https://www.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070) under the Government Open Data License – India, via [India API](https://api.dharun.dev/docs/mandi). These are separate from the crop portal’s MSP references.
+
+The backend caches weather for 10 minutes and market reports for 30 minutes. The community card is a simulation with a new sample every five seconds. It does not track signed-in users.

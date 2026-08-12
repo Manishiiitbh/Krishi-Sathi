@@ -105,7 +105,9 @@ export async function currentWeather(city, signal) {
             'https://api.openweathermap.org/data/2.5/weather',
             {
                 params: {
-                    q: city,
+                    ...(typeof city === 'string'
+                        ? { q: city }
+                        : { lat: city.lat, lon: city.lon }),
                     appid: process.env.WEATHER_API_KEY,
                     units: 'metric',
                 },

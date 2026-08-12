@@ -10,6 +10,7 @@ import { auth } from './routes/auth.js';
 import store from './routes/store.js';
 import rentals from './routes/rentals.js';
 import crop from './routes/crop.js';
+import home from './routes/home.js';
 import { getFarmingAdvice } from './controllers/advisor.controller.js';
 import { ApiError } from './utils/ApiError.js';
 
@@ -38,6 +39,7 @@ app.get('/api/v1/health', async (req, res) => {
 app.use('/api/v1/store', auth('store'), store, rentals);
 app.use('/api/v1/crop', auth('crop'), crop);
 app.use('/api', rateLimit({ windowMs: 60000, limit: 40 }));
+app.use('/api/v1/home', home);
 app.post('/api/v1/contact', async (req, res) => {
     const field = z.string().trim().min(1).max(200);
     const data = z

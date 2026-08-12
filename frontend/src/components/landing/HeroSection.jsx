@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { CloudSun, TrendingUp, ArrowRight, Play, Users } from 'lucide-react'
+import HomeUpdates from './HomeUpdates'
+import { ArrowRight, Play } from 'lucide-react'
 
 function AnimatedCounter({ target, suffix = '', duration = 2000 }) {
   const [count, setCount] = useState(0)
@@ -70,43 +71,7 @@ export function HeroSection() {
             <span className="text-xs text-muted-foreground">Trusted by farmers across India</span>
           </div>
         </div>
-        <div className="relative mx-auto w-full max-w-5xl">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="glass group rounded-2xl p-5 transition-all hover:shadow-lg hover:shadow-primary/8">
-              <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10"><CloudSun className="h-5 w-5 text-primary" /></div>
-                <div><p className="text-sm font-semibold text-foreground">Weather Today</p><p className="text-xs text-muted-foreground">Sabour, Bhagalpur</p></div>
-              </div>
-              <div className="flex items-end justify-between">
-                <div><p className="text-3xl font-bold text-foreground">{'20\u00B0C'}</p><p className="text-xs text-muted-foreground">Partly Cloudy</p></div>
-                <div className="text-right"><p className="text-xs font-medium text-primary">Good for sowing</p><p className="text-xs text-muted-foreground">Humidity: 40%</p></div>
-              </div>
-            </div>
-            <div className="glass group rounded-2xl p-5 transition-all hover:shadow-lg hover:shadow-primary/8">
-              <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10"><TrendingUp className="h-5 w-5 text-primary" /></div>
-                <div><p className="text-sm font-semibold text-foreground">Crop Prices</p><p className="text-xs text-muted-foreground">Live Market Rates</p></div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between"><span className="text-sm text-foreground/70">Wheat</span><span className="text-sm font-semibold text-primary">+2.5%</span></div>
-                <div className="flex items-center justify-between"><span className="text-sm text-foreground/70">Rice</span><span className="text-sm font-semibold text-primary">+1.8%</span></div>
-                <div className="flex items-center justify-between"><span className="text-sm text-foreground/70">Cotton</span><span className="text-sm font-semibold text-destructive">-0.3%</span></div>
-              </div>
-            </div>
-            <div className="glass group rounded-2xl p-5 transition-all hover:shadow-lg hover:shadow-primary/8">
-              <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10"><Users className="h-5 w-5 text-primary" /></div>
-                <div><p className="text-sm font-semibold text-foreground">Community</p><p className="text-xs text-muted-foreground">Active Now</p></div>
-              </div>
-              <div className="flex items-end justify-between">
-                <div><p className="text-3xl font-bold text-foreground">2,847</p><p className="text-xs text-muted-foreground">Farmers Online</p></div>
-                <div className="flex h-8 items-end gap-1">
-                  {[40, 65, 45, 80, 55, 70, 90].map((h, i) => (<div key={i} className="w-1.5 rounded-full bg-primary/25" style={{ height: `${h}%` }} />))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <HomeUpdates />
       </div>
     </section>
   )

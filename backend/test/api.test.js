@@ -332,3 +332,143 @@ test('advisory follows a conversation, uses weather and handles missing observat
         400
     );
 });
+
+const tomato = {
+    state: 'Maharashtra',
+    district: 'Pune',
+    market: 'Pune APMC',
+    commodity: 'Tomato',
+    modal_price: 2100,
+    date: '2026-12-30',
+};
+test('home overview prioritizes rice, wheat and vegetables with explicit regional fallbacks', async () => {
+    const { marketReport } = await import('../src/routes/home.js');
+    const rows = [
+        { ...tomato, commodity: 'Apple' },
+        {
+            ...tomato,
+            commodity: 'Rice',
+            district: 'Nashik',
+            market: 'Nashik APMC',
+        },
+        {
+            ...tomato,
+            commodity: 'Rice',
+            state: 'Bihar',
+            market: 'Banka',
+            modal_price: 9999,
+        },
+        { ...tomato, commodity: 'Wheat', state: 'Punjab', market: 'Ludhiana' },
+        { ...tomato, modal_price: 1800 },
+        { ...tomato, modal_price: 3400, date: '2026-12-29' },
+        tomato,
+    ];
+    const result = marketReport(rows, { state: 'Maharashtra', city: 'Pune' });
+    assert.deepEqual(
+        result.crops.map((c) => [c.name, c.scope]),
+        [
+            ['Rice', 'Maharashtra'],
+            ['Wheat', 'India'],
+            ['Tomato', 'Pune'],
+            ['Apple', 'Pune'],
+        ]
+    );
+    assert.equal(result.crops[0].high, 2100);
+    assert.equal(result.markets.length, 2);
+    assert.equal(result.markets[0].market, 'Pune APMC');
+    assert.deepEqual(
+        result.markets[0].crops.map((c) => c.name),
+        ['Tomato', 'Apple']
+    );
+    assert.equal(result.crops[2].low, 1800);
+    assert.equal(result.crops[2].high, 2100);
+    const outlier = marketReport([
+        tomato,
+        tomato,
+        { ...tomato, modal_price: 0.01 },
+        { ...tomato, modal_price: 1900 },
+    ]);
+    assert.equal(outlier.crops[0].median, 1900);
+    assert.equal(result.crops[2].median, 1950);
+    assert.equal(
+        marketReport(rows, { state: 'Maharashtra', city: 'Nashik' }).crops[0]
+            .scope,
+        'Nashik'
+    );
+    assert.equal(marketReport([], {}), null);
+});
+
+test('home location search, GPS, validation and per-location caches', async (t) => {
+    const { default: axios } = await import('axios');
+    const api = client('home/');
+    const previous = process.env.WEATHER_API_KEY;
+    process.env.WEATHER_API_KEY = 'mock';
+    t.after(() => {
+        if (previous === undefined) delete process.env.WEATHER_API_KEY;
+        else process.env.WEATHER_API_KEY = previous;
+    });
+    const fetchFeed = t.mock.method(axios, 'get', async (url, { params }) => {
+        if (url.includes('/geo/'))
+            return {
+                data: [
+                    {
+                        name: 'Pune',
+                        country: 'IN',
+                        state: 'Maharashtra',
+                        lat: 18.521,
+                        lon: 73.85,
+                    },
+                ],
+            };
+        if (url.includes('openweathermap'))
+            return {
+                data: {
+                    name: 'Pune',
+                    dt: 1700000000,
+                    weather: [{ description: 'clear sky' }],
+                    main: { temp: params.lat, humidity: 55 },
+                    wind: { speed: 5 },
+                },
+            };
+        return {
+            data: {
+                data: params.commodity
+                    ? [{ ...tomato, commodity: params.commodity }]
+                    : [
+                          {
+                              ...tomato,
+                              state: params.state,
+                              modal_price:
+                                  params.state === 'Bihar' ? 1200 : 2100,
+                          },
+                          { ...tomato, modal_price: -10 },
+                          null,
+                      ],
+            },
+        };
+    });
+    await api('locations?q=', 'GET', undefined, 400);
+    await api('weather?lat=91&lon=74', 'GET', undefined, 400);
+    const direct = await api('locations?q=Pune');
+    assert.equal(direct[0].state, 'Maharashtra');
+    const gps = await api('locations?lat=18.5678&lon=73.9876');
+    assert.equal(gps[0].lat, 18.57);
+    const weather = await api('weather?lat=18.57&lon=73.99');
+    assert.equal(weather.temp, 19);
+    assert.equal(weather.wind, 18);
+    assert.equal((await api('weather?lat=25&lon=87')).temp, 25);
+    const local = await api('markets?state=Maharashtra&city=Pune');
+    assert.equal(local.markets[0].crops[2].low, 2100);
+    const other = await api('markets?state=Bihar');
+    assert.equal(other.markets[0].crops[0].low, 1200);
+    const count = fetchFeed.mock.callCount();
+    await api('weather?lat=18.57&lon=73.99');
+    await api('markets?state=Maharashtra&city=Pune');
+    assert.equal(fetchFeed.mock.callCount(), count);
+    const national = await api('markets');
+    assert.deepEqual(
+        national.crops.slice(0, 2).map((c) => c.name),
+        ['Rice', 'Wheat']
+    );
+    assert.equal(national.markets.length, 0);
+});

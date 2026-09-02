@@ -11,7 +11,7 @@ const dbPath = resolve(process.env.LOCAL_DB_PATH || '.mongo-data');
 await mkdir(dbPath, { recursive: true });
 const replica = await MongoMemoryReplSet.create({
     instanceOpts: [
-        { dbPath, port: Number(process.env.LOCAL_DB_PORT || 27018) },
+        { dbPath, port: Number(process.env.LOCAL_DB_PORT || 27017) },
     ],
     replSet: {
         count: 1,

@@ -19,10 +19,15 @@ export async function start(uri, stopDatabase = async () => {}) {
         for (const signal of ['SIGTERM', 'SIGINT'])
             process.once(signal, shutdown);
     } catch (error) {
-        console.error(
-            'Startup failed. Check the API port, MONGODB_URI and replica set configuration.',
-            error.code || error.name
-        );
+        if (error.code === 'EADDRINUSE') {
+            console.error('API port %d is already in use.', port);
+        } else if (error.name === 'MongoServerSelectionError') {
+            console.error(
+                'MongoDB is unreachable or has no primary. Check MONGODB_URI and the replica set. For local development use npm run dev.'
+            );
+        } else {
+            console.error('Backend startup failed:', error.code || error.name);
+        }
         await shutdown();
         process.exitCode = 1;
     }

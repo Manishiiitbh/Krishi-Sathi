@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
+    "dev": "nodemon --watch src --signal SIGTERM src/index.js",
     "test": "node --test",
     "local": "node src/local.js",
     "check:env": "node src/check-env.js"

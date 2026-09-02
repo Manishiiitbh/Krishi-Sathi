@@ -9,10 +9,14 @@ From the repository root, open two terminals. In the first, run
 ```sh
 cd backend
 npm ci
-npm run local
+npm run dev
 ```
 
-This starts a single-node MongoDB replica set on the loopback port set by `LOCAL_DB_PORT` (27017 in the example, otherwise 27018) and the API on port 5001. The first run downloads MongoDB. Data persists in the ignored `backend/.mongo-data` directory. Use this mode only on a trusted development machine. It runs without database authentication and ignores `MONGODB_URI`. Stop with Ctrl+C.
+With `MONGODB_URI` empty or set to the default `mongodb://127.0.0.1:27017/krishi_sathi?replicaSet=rs0`, `npm run dev` starts a local single-node replica set if the port is free. If MongoDB is already running there, it reuses it. Nodemon watches the API source and restarts the server on changes. Stop it with Ctrl+C.
+
+The first local run downloads MongoDB. Data persists in `backend/.mongo-data`. Use this unauthenticated, loopback-only database on a trusted development machine. The default database port is 27017. To change it, set `LOCAL_DB_PORT` and leave `MONGODB_URI` empty. If you previously ran the local database on port 27018, keep that port for the existing data directory.
+
+`npm run local` explicitly starts the bundled database without nodemon and ignores `MONGODB_URI`. Run only one backend command at a time.
 
 In the second terminal, run
 
@@ -33,7 +37,7 @@ Open [the store login](http://localhost:5173/store-login) or [the crop portal](h
 
 Set `MONGODB_URI` in `backend/.env` to a MongoDB Atlas or replica set URI including a database name. See [backend/.env.example](backend/.env.example). The database user needs read, write and index creation permissions. Checkout, inventory, booking and sale updates use transactions, so standalone MongoDB is unsupported.
 
-Run `npm start` or `npm run dev` from `backend`. Set `FRONTEND_URL` to the comma-separated allowed origins without trailing slashes. Set `VITE_API_URL` in `frontend/.env` to the API origin before building. Use HTTPS, same-site frontend and API hosts, and `NODE_ENV=production` for secure cookies. Passwords use salted scrypt. Sessions expire after seven days.
+Run `npm start` from `backend` to connect to an already running database. For automatic reloads, `npm run dev` also honors a custom URI. It never falls back to a local database for a custom URI. Set `FRONTEND_URL` to the comma-separated allowed origins without trailing slashes. Set `VITE_API_URL` in `frontend/.env` to the API origin before building. Use HTTPS, same-site frontend and API hosts, and `NODE_ENV=production` for secure cookies. Passwords use salted scrypt. Sessions expire after seven days.
 
 Optional integrations use server environment variables only. Gemini powers chat and advisory. OpenWeatherMap supplies weather data. Configure Gmail and Twilio for booking notifications. Notifications run after a successful booking and delivery failures do not cancel it. Contact submissions are saved in the contacts collection.
 
@@ -55,7 +59,7 @@ Booking times must be ISO timestamps with a timezone. Checkout reads the signed-
 
 ## Verification
 
-From `backend`, run `npm run check:env` to check the configured MongoDB connection, Gemini model availability, OpenWeatherMap, Gmail SMTP login and Twilio SMS sender. It skips missing integrations, prints no credentials and sends no messages. It uses `MONGODB_URI`. When checking the local development database, run `npm run local` first and match the URI port to `LOCAL_DB_PORT`.
+From `backend`, run `npm run check:env` to check the configured MongoDB connection, Gemini model availability, OpenWeatherMap, Gmail SMTP login and Twilio SMS sender. It skips missing integrations, prints no credentials and sends no messages. It uses `MONGODB_URI`. When checking the local development database, run `npm run dev` first and set the local URI in `MONGODB_URI` with the same port as `LOCAL_DB_PORT`.
 
 Run `npm test` in `backend` for integration tests using a temporary MongoDB replica set. These tests need local ports and a MongoDB binary download on first use. Run `npm run build` in `frontend` to build the web application.
 

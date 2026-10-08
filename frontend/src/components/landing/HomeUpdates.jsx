@@ -66,13 +66,13 @@ function useFeed(path, interval) {
 
 function Card({ icon: Icon, title, subtitle, children }) {
   return (
-    <article className="glass flex min-w-0 flex-col rounded-2xl p-5 text-left transition-shadow hover:shadow-lg hover:shadow-primary/8">
+    <article className="ks-update">
       <div className="mb-3 flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+        <div className="ks-symbol">
           <Icon className="h-5 w-5 text-primary" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+          <h3 className="ks-card-title">{title}</h3>
           <div className="text-xs text-muted-foreground">{subtitle}</div>
         </div>
       </div>
@@ -160,7 +160,7 @@ function LocationPicker({ place, onChange }) {
   }
 
   return (
-    <div className="mb-4 text-sm">
+    <div className="ks-locate text-sm">
       {open ? (
         <>
           <form
@@ -170,7 +170,7 @@ function LocationPicker({ place, onChange }) {
               if (query.trim()) locate(false)
             }}
           >
-            <div className="flex w-full max-w-sm items-center gap-2 rounded-full border border-border bg-card py-1.5 pr-1.5 pl-4 shadow-sm">
+            <div className="ks-field">
               <MapPin size={17} className="shrink-0 text-primary" />
               <input
                 value={query}
@@ -257,7 +257,7 @@ function LocationPicker({ place, onChange }) {
 function Weather({ place }) {
   const data = useFeed('weather?' + new URLSearchParams({ lat: place.lat, lon: place.lon }), 10 * minute)
   return (
-    <Card icon={CloudSun} title="Weather Today" subtitle={locationLabel(place)}>
+    <Card icon={CloudSun} title="Local weather" subtitle={locationLabel(place)}>
       {data ? (
         <>
           <div className="flex flex-1 items-center justify-between gap-2">
@@ -276,7 +276,7 @@ function Weather({ place }) {
               </p>
             </div>
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">
+          <p className="ks-observation">
             OpenWeather · {observationTime.format(new Date(data.observedAt))} IST
           </p>
         </>
@@ -322,10 +322,10 @@ function Markets({ place }) {
     'Median prices · India'
   )
   return (
-    <Card icon={TrendingUp} title="Crop Prices · ₹/quintal" subtitle={selector}>
+    <Card icon={TrendingUp} title="Mandi prices · ₹/quintal" subtitle={selector}>
       {crops?.length ? (
         <>
-          <div className="max-h-64 space-y-1 overflow-y-auto">
+          <div className="ks-rate-list">
             {crops.slice(0, expanded ? undefined : 3).map(({ name, low, high, median, scope }) => (
               <div key={name} className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="min-w-0 break-words text-foreground/85">
@@ -385,6 +385,8 @@ function CommunityPreview() {
   }, [])
   const min = Math.min(...history)
   const range = Math.max(...history) - min || 1
+  const height = (count) => 45 - ((count - min) / range) * 36
+  const points = history.map((count, index) => index * 20 + 2 + ',' + height(count)).join(' ')
   const change = history.at(-1) - history.at(-2)
   return (
     <Card icon={Users} title="Community" subtitle="Simulated activity">
@@ -393,23 +395,32 @@ function CommunityPreview() {
           <p className="text-3xl font-bold tabular-nums">{history.at(-1).toLocaleString('en-IN')}</p>
           <p className="text-xs text-muted-foreground">Farmers online</p>
         </div>
-        <div aria-hidden="true" className="flex h-9 items-end gap-1">
-          {history.map((count, index) => (
-            <div
-              key={index}
-              className="w-1.5 rounded-full bg-primary/25 transition-[height] duration-500 last:bg-primary motion-reduce:transition-none"
-              style={{ height: 25 + (75 * (count - min)) / range + '%' }}
-            />
+        <svg className="ks-spark" viewBox="0 0 126 60" aria-hidden="true">
+          <defs>
+            <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor="#348656" stopOpacity=".27" />
+              <stop offset="1" stopColor="#348656" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points={points + ' 122,60 2,60'} fill="url(#trend-fill)" />
+          <polyline points={points} stroke="#278258" strokeWidth="2.5" strokeLinejoin="round" fill="none" />
+          <circle cx="122" cy={height(history.at(-1))} r="4" fill="#278258" />
+        </svg>
+      </div>
+      <div className="ks-community-foot">
+        <div aria-hidden="true">
+          {[1, 2, 3].map((n) => (
+            <img key={n} src={`/images/farmer-${n}.jpg`} alt="" />
           ))}
         </div>
+        <p className="text-xs text-muted-foreground">
+          <span className="font-semibold text-primary">
+            {change > 0 ? '+' : ''}
+            {change}
+          </span>{' '}
+          in the last 5 seconds
+        </p>
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">
-        <span className="font-semibold text-primary">
-          {change > 0 ? '+' : ''}
-          {change}
-        </span>{' '}
-        in the last 5 seconds
-      </p>
     </Card>
   )
 }
@@ -427,15 +438,18 @@ export default function HomeUpdates() {
   }
   const key = JSON.stringify(place)
   return (
-    <div className="relative mx-auto w-full max-w-5xl">
-      <LocationPicker place={place} onChange={choose} />
+    <div className="ks-width ks-updates" id="updates">
+      <div className="ks-heading">
+        <h2>Farm updates</h2>
+        <LocationPicker place={place} onChange={choose} />
+      </div>
       <div aria-label="Farm updates" role="region" className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {place ? (
           <Weather key={'weather' + key} place={place} />
         ) : (
-          <Card icon={CloudSun} title="Weather Today" subtitle="Select a location">
-            <p className="my-auto text-sm leading-relaxed text-muted-foreground">
-              Choose a town or use your location to see local weather and mandi prices.
+          <Card icon={CloudSun} title="Local weather" subtitle="Weather today">
+            <p className="ks-weather-intro">
+              Choose your location to see temperature, humidity and wind speed.
             </p>
           </Card>
         )}

@@ -1,3 +1,4 @@
+import { SiteLayout } from './components/SiteLayout'
 import { Routes, Route } from 'react-router-dom'
 
 // ─── CSS Scope Wrappers ───
@@ -67,15 +68,19 @@ export default function App() {
           PUBLIC ROUTES (from KrishiSathi-Frontend)
           These use Tailwind — NO scope wrapper needed
           ══════════════════════════════════════════════ */}
-      <Route path="/" element={<HomePage />} />
-      <Route path="/about" element={<AboutPage />} />
-      <Route path="/services" element={<ServicesPage />} />
-      <Route path="/schemes" element={<SchemesPage />} />
-      <Route path="/contact" element={<ContactPage />} />
-      <Route path="/auth" element={<AuthPage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/marketplace" element={<MarketplacePage />} />
-      <Route path="/advisory" element={<AdvisoryPageMain />} />
+      <Route element={<SiteLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/services" element={<ServicesPage />} />
+        <Route path="/schemes" element={<SchemesPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/auth" element={<AuthPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/marketplace" element={<MarketplacePage />} />
+        <Route path="/advisory" element={<AdvisoryPageMain />} />
+        <Route path="/crop-portal" element={withCropScope(CropAuth)} />
+        <Route path="/store-login" element={<StoreLogin />} />
+      </Route>
 
       {/* ══════════════════════════════════════════════
           DASHBOARD ROUTES (from KrishiSathi-Frontend)
@@ -97,19 +102,12 @@ export default function App() {
           CROP SELLING PORTAL (from Crop_Selling-Portal)
           Wrapped in .crop-portal-scope to isolate CSS
           ══════════════════════════════════════════════ */}
-      <Route path="/crop-portal" element={withCropScope(CropAuth)} />
       <Route element={<ProtectedRoute cropRole="store_owner" />}>
         <Route path="/crop-portal/store" element={withCropScope(CropStoreDashboard)} />
       </Route>
       <Route element={<ProtectedRoute cropRole="farmer" />}>
         <Route path="/crop-portal/farmer" element={withCropScope(CropFarmerDashboard)} />
       </Route>
-
-      {/* ══════════════════════════════════════════════
-          STORE LOGIN (from Krishisathi-Dashboard)
-          Wrapped in .store-scope to isolate CSS
-          ══════════════════════════════════════════════ */}
-      <Route path="/store-login" element={<StoreLogin />} />
 
       {/* ══════════════════════════════════════════════
           PROTECTED STORE ROUTES (Farmer & Business)

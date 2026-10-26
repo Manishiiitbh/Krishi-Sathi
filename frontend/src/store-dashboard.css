@@ -51,11 +51,11 @@
     border-right: 1px solid #e5e7eb;
     display: flex;
     flex-direction: column;
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    z-index: 50;
+    position: sticky;
+    top: var(--site-header-height);
+    height: calc(100dvh - var(--site-header-height));
+    overflow-y: auto;
+    flex-shrink: 0;
 }
 
 .store-scope .dash-sidebar-brand {
@@ -144,7 +144,7 @@
 /* ---- MAIN CONTENT ---- */
 .store-scope .dash-main {
     flex: 1;
-    margin-left: 260px;
+    min-width: 0;
     padding: 32px 40px;
     min-height: 100vh;
 }

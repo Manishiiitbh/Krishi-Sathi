@@ -3,9 +3,6 @@ import {
     Search,
     Heart,
     ShoppingCart,
-    User,
-    Phone,
-    Menu,
     ChevronDown,
     X,
     Clock,
@@ -23,15 +20,6 @@ const categories = [
     'Irrigation',
     'Produce',
     'Organic',
-]
-
-const navLinks = [
-    { label: 'Home', href: '/dashboard' },
-    { label: 'Shop', href: '/store' },
-    { label: 'My Orders', href: '/my-orders' },
-    { label: 'Services', href: '#' },
-    { label: 'Schemes', href: '#' },
-    { label: 'Contact', href: '#' },
 ]
 
 const POPULAR_SEARCHES = [
@@ -124,40 +112,9 @@ export default function MarketplaceHeader({ cartCount, wishlistCount, onSearch, 
     )
 
     return (
-        <header className="store-header">
-            {/* Top Bar */}
-            {/* <div className="header-topbar">
-                <div className="store-container header-topbar-inner">
-                    <div className="topbar-left">
-                        <button className="topbar-link">English</button>
-                        <span className="topbar-divider">|</span>
-                        <button className="topbar-link">INR - Indian Rupee</button>
-                    </div>
-                    <div className="topbar-right">
-                        <button className="topbar-link" onClick={() => onNavigate?.('#')}>About Us</button>
-                        <button className="topbar-link" onClick={() => onNavigate?.('#')}>Contact Us</button>
-                    </div>
-                </div>
-            </div> */}
-
-            {/* Main Header */}
+        <div className="store-header" role="region" aria-label="Store tools">
             <div className="header-main">
                 <div className="store-container header-main-inner">
-                    {/* Logo */}
-                    <button className="header-logo" onClick={() => onNavigate?.('/store')}>
-                        <div className="logo-icon">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-                                <path d="M2 17l10 5 10-5"/>
-                                <path d="M2 12l10 5 10-5"/>
-                            </svg>
-                        </div>
-                        <div className="logo-text">
-                            <span className="logo-name">Krishi Sathi</span>
-                            <span className="logo-sub">MARKETPLACE</span>
-                        </div>
-                    </button>
-
                     {/* Enhanced Search Bar */}
                     <div className="header-search" ref={searchRef}>
                         <div className="search-category-wrapper">
@@ -306,50 +263,16 @@ export default function MarketplaceHeader({ cartCount, wishlistCount, onSearch, 
                     </div>
 
                     {/* Mobile menu toggle */}
-                    <button className="mobile-menu-btn" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-                        {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+                    <button className="mobile-menu-btn" aria-label="Store tools" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
+                        {mobileMenuOpen ? <X size={24} /> : <ShoppingCart size={22} />}
                     </button>
                 </div>
             </div>
 
-            {/* Navigation */}
-            {/* <div className="header-nav">
-                <div className="store-container header-nav-inner">
-                    <div className="nav-links-wrapper">
-                        <button className="browse-categories-btn">
-                            <Menu size={16} />
-                            Browse Categories
-                        </button>
-                        {navLinks.map((link) => (
-                            <button
-                                key={link.label}
-                                className="nav-link"
-                                onClick={() => onNavigate?.(link.href)}
-                            >
-                                {link.label}
-                            </button>
-                        ))}
-                    </div>
-                    <div className="helpline">
-                        <Phone size={16} className="helpline-icon" />
-                        <span>Helpline:</span>
-                        <strong>1800-123-4567</strong>
-                    </div>
-                </div>
-            </div> */}
-
             {/* Mobile Menu */}
             {mobileMenuOpen && (
                 <div className="mobile-menu">
-                    {navLinks.map((link) => (
-                        <button
-                            key={link.label}
-                            className="mobile-nav-link"
-                            onClick={() => { onNavigate?.(link.href); setMobileMenuOpen(false) }}
-                        >
-                            {link.label}
-                        </button>
-                    ))}
+                    <button className="mobile-nav-link" onClick={() => onNavigate?.('/my-orders')}>My Orders</button>
                     <div className="mobile-actions">
                         <button className="mobile-action-btn" onClick={() => { onCartOpen?.(); setMobileMenuOpen(false) }}>
                             <ShoppingCart size={16} />
@@ -362,6 +285,6 @@ export default function MarketplaceHeader({ cartCount, wishlistCount, onSearch, 
                     </div>
                 </div>
             )}
-        </header>
+        </div>
     )
 }

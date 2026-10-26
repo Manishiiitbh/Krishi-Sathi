@@ -21,7 +21,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-hero-bg px-4">
+    <div className="flex min-h-[calc(100dvh-var(--site-header-height))] items-center justify-center bg-hero-bg px-4">
       <div className="hero-grid-pattern absolute inset-0" />
       <div className="relative z-10 w-full max-w-md rounded-3xl border border-border bg-card p-8 shadow-xl shadow-primary/5">
         <div className="mb-8 flex flex-col items-center">

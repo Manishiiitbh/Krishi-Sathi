@@ -11,9 +11,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 export default function StoreLogin() {
-  const [searchParams] = useSearchParams()
-  const defaultTab = searchParams.get("tab") === "signup" ? "signup" : "signin"
-  const [activeTab, setActiveTab] = useState(defaultTab)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get("tab") === "signup" ? "signup" : "signin"
+  const setActiveTab = (tab) => setSearchParams({ tab }, { replace: true })
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
@@ -54,7 +54,7 @@ export default function StoreLogin() {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-[calc(100dvh-var(--site-header-height))]">
       {/* Left Panel - Branding */}
       <div className="relative hidden flex-1 items-center justify-center overflow-hidden bg-hero-bg lg:flex">
         <div className="hero-grid-pattern absolute inset-0" />
@@ -87,13 +87,6 @@ export default function StoreLogin() {
       {/* Right Panel - Form */}
       <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 lg:px-16">
         <div className="w-full max-w-md">
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="relative h-10 w-10 overflow-hidden rounded-xl bg-primary/10 p-1">
-              <img src="/images/logo.png" alt="Krishi Sathi" className="h-full w-full object-contain" />
-            </div>
-            <span className="text-xl font-bold text-foreground">Krishi Sathi</span>
-          </div>
-
           {/* Tab Switcher */}
           <div className="mb-8 flex rounded-2xl bg-secondary p-1.5">
             <button onClick={() => setActiveTab("signin")} className={`flex-1 rounded-xl py-3 text-sm font-semibold transition-all ${activeTab === "signin" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Sign In</button>

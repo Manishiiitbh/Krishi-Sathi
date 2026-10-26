@@ -3,11 +3,11 @@ import { DashboardSidebar, DashboardTopbar } from "@/components/dashboard/Dashbo
 
 export default function DashboardLayout() {
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex flex-col md:flex-row min-h-screen bg-background">
       <DashboardSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <DashboardTopbar />
-        <main className="flex-1 p-6">
+        <main className="flex-1 p-3 md:p-6">
           <Outlet />
         </main>
       </div>

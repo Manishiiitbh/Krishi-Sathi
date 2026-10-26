@@ -1,3 +1,7 @@
+:root {
+  --site-header-height: 76px;
+}
+.ks-top,
 .ks-home {
   --deep: #103d2c;
   --field: #13683e;
@@ -6,9 +10,12 @@
   --muted-foreground: #57695e;
   --foreground: #152e22;
   --rule: #dce4da;
-  background: #fafbf6;
   color: var(--foreground);
 }
+.ks-home {
+  background: #fafbf6;
+}
+.ks-top button,
 .ks-home button,
 .ks-home select {
   cursor: pointer;
@@ -16,6 +23,7 @@
 .ks-home button:disabled {
   cursor: default;
 }
+.ks-top :is(button, a):focus-visible,
 .ks-home :is(button, a, select):focus-visible,
 .ks-field:focus-within {
   outline: 3px solid #81b887;
@@ -33,7 +41,6 @@
   box-shadow: 0 1px #172e1910;
 }
 .ks-top .ks-width,
-.ks-bottom .ks-width,
 .ks-heading,
 .ks-tool-grid h3 {
   display: flex;
@@ -42,7 +49,7 @@
   gap: 18px;
 }
 .ks-top .ks-width {
-  height: 76px;
+  height: var(--site-header-height);
 }
 .ks-brand {
   display: inline-flex;
@@ -61,7 +68,7 @@
   background: var(--field);
   mask: url('/images/logo.png') -44px -12px/120px 95px no-repeat;
 }
-.ks-home nav,
+.ks-top nav,
 .ks-access,
 .ks-action,
 .ks-hero-actions,
@@ -72,7 +79,7 @@
   display: flex;
   align-items: center;
 }
-.ks-home nav {
+.ks-top nav {
   gap: clamp(18px, 2.15vw, 38px);
 }
 .ks-top nav a,
@@ -216,6 +223,7 @@
   background: #ffffff2b;
 }
 .ks-updates {
+  scroll-margin-top: var(--site-header-height);
   padding-top: 36px;
 }
 .ks-heading {
@@ -453,26 +461,6 @@
 .ks-quotes img {
   border-radius: 50%;
 }
-.ks-bottom {
-  background: #10382a;
-  color: white;
-  padding-block: 40px;
-}
-.ks-bottom .ks-brand {
-  color: white;
-}
-.ks-bottom .ks-brand span {
-  background: var(--bright);
-}
-.ks-bottom nav {
-  font-size: 13px;
-}
-.ks-bottom a:hover {
-  color: var(--bright);
-}
-.ks-bottom small {
-  color: #dceade;
-}
 @media (max-width: 1150px) {
   .ks-width {
     width: 92%;
@@ -480,7 +468,7 @@
   .ks-access {
     gap: 15px;
   }
-  .ks-home nav {
+  .ks-top nav {
     gap: 15px;
   }
   .ks-top nav a,
@@ -506,6 +494,8 @@
     display: grid;
     position: absolute;
     top: 100%;
+    max-height: calc(100dvh - var(--site-header-height));
+    overflow-y: auto;
     left: 0;
     right: 0;
     padding: 18px 5vw;
@@ -524,9 +514,6 @@
   .ks-tool-grid {
     grid-template-columns: 1fr 1fr;
     row-gap: 28px;
-  }
-  .ks-bottom .ks-width {
-    flex-direction: column;
   }
   .ks-update {
     padding: 16px;
@@ -558,8 +545,8 @@
   .ks-width {
     width: 90%;
   }
-  .ks-top .ks-width {
-    height: 66px;
+  :root {
+    --site-header-height: 66px;
   }
   .ks-access {
     gap: 10px;
@@ -627,10 +614,6 @@
   }
   .ks-quotes blockquote {
     font-size: 20px;
-  }
-  .ks-bottom nav {
-    flex-wrap: wrap;
-    justify-content: center;
   }
   .ks-hero {
     min-height: 425px;

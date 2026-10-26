@@ -1,3 +1,4 @@
+import { SiteLayout } from '@/components/SiteLayout'
 import { useState, useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { store, cropApi } from '@/lib/api'
@@ -17,5 +18,10 @@ export default function ProtectedRoute({ allowedRoles, cropRole, businessType })
         (businessType && businessType !== user.business_type)) {
         return <Navigate to="/store-dashboard" replace />
     }
-    return <Outlet context={user} />
+    const dashboard = cropRole ? (cropRole === 'farmer' ? '/crop-portal/farmer' : '/crop-portal/store') : '/store-dashboard'
+    return (
+        <SiteLayout dashboard={dashboard}>
+            <Outlet context={user} />
+        </SiteLayout>
+    )
 }

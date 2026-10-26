@@ -66,11 +66,11 @@
   background-color: var(--color-bg);
   color: var(--color-text);
   line-height: 1.6;
-  min-height: 100vh;
+  min-height: calc(100dvh - var(--site-header-height));
 }
 
 .crop-portal-scope {
-  min-height: 100vh;
+  min-height: calc(100dvh - var(--site-header-height));
   display: flex;
   flex-direction: column;
 }

@@ -1,0 +1,144 @@
+.farm-page {
+  --ink: #103d2c;
+  --leaf: #13683e;
+  --subtle: #53675b;
+  color: var(--ink);
+  background: #fafbf6;
+  padding-bottom: clamp(3rem, 6vw, 5rem);
+}
+.farm-page :is(button, summary, select) {
+  cursor: pointer;
+}
+.farm-page :is(a, button, summary, input, textarea, select):focus-visible {
+  outline: 3px solid #6ba77d;
+  outline-offset: 3px;
+}
+.page-intro {
+  background: #eaf1e5;
+  position: relative;
+  padding-block: clamp(38px, 5vw, 76px);
+  overflow: hidden;
+}
+.page-intro img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: 48%;
+  object-fit: cover;
+  object-position: center 42%;
+  mask-image: linear-gradient(90deg, transparent, #000 54%);
+}
+.page-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--leaf);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.farm-page h1,
+.farm-page h2,
+.farm-page h3 {
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+.farm-page h1 {
+  font-size: clamp(40px, 4.4vw, 72px);
+  margin: 18px 0 14px;
+  line-height: 1.04;
+  max-width: 62%;
+  text-wrap: balance;
+}
+.farm-page h1 em {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  color: var(--leaf);
+}
+.page-intro p {
+  color: #435d4f;
+  max-width: min(550px, 56%);
+  font-size: clamp(16px, 1.2vw, 19px);
+  line-height: 1.65;
+}
+.farm-page h2 {
+  font-size: clamp(26px, 2.5vw, 38px);
+}
+.farm-page h3 {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.page-panel {
+  background: white;
+  border: 1px solid #dce6da;
+  border-radius: 22px;
+  box-shadow: 0 5px 16px #132e1806;
+}
+.page-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: #eaf3e6;
+  color: var(--leaf);
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+.page-icon svg {
+  width: 21px;
+}
+.page-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  background: var(--leaf);
+  color: white;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 13px 22px;
+  border-radius: 30px;
+}
+.page-button:hover {
+  background: var(--ink);
+}
+.farm-page details summary {
+  list-style: none;
+}
+.farm-page details summary::-webkit-details-marker {
+  display: none;
+}
+.farm-page details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.farm-page :is(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #ccdace;
+  background: white;
+  color: var(--ink);
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.farm-page :is(input, textarea)::placeholder {
+  color: #718377;
+}
+@media (max-width: 767px) {
+  .page-intro img {
+    width: 100%;
+    opacity: 0.23;
+    mask-image: linear-gradient(90deg, transparent, #000);
+  }
+  .farm-page h1 {
+    max-width: 100%;
+    font-size: clamp(36px, 9vw, 48px);
+  }
+  .page-intro p {
+    max-width: 100%;
+    font-size: 15px;
+  }
+}

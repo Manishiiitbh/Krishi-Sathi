@@ -50,7 +50,7 @@
    ============================================ */
 .store-scope .store-header {
     position: sticky;
-    top: 0;
+    top: var(--site-header-height);
     z-index: 40;
     background: var(--ks-card);
     border-bottom: 1px solid var(--ks-border);

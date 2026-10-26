@@ -7,7 +7,6 @@ import { CartProvider } from '@/components/marketplace/CartContext'
 import { MarketplaceHeader } from '@/components/marketplace/MarketplaceHeader'
 import { ProductCard } from '@/components/marketplace/ProductCard'
 import { CartSidebar } from '@/components/marketplace/CartSidebar'
-import { Footer } from '@/components/Footer'
 
 const categoryIcons = [
   { name: 'All', icon: Wheat, color: 'bg-primary/10' }, { name: 'Seeds', icon: Sprout, color: 'bg-mint' },
@@ -134,7 +133,6 @@ function MarketplaceContent() {
           <div className="py-20 text-center"><Wheat className="mx-auto mb-4 h-16 w-16 text-muted-foreground/40" /><h3 className="text-xl font-bold text-foreground">No products found</h3><p className="mt-2 text-sm text-muted-foreground">Try adjusting your search or filters</p><Button onClick={() => { setSelectedCategory('All'); setSearchQuery('') }} className="mt-6 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-primary/90">View All Products</Button></div>
         )}
       </section>
-      <Footer />
     </div>
   )
 }

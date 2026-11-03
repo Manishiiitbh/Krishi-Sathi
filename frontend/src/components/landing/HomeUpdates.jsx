@@ -1,16 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import {
-  CloudSun,
-  TrendingUp,
-  Users,
-  Wind,
-  Droplets,
-  LocateFixed,
-  MapPin,
-  Search,
-  X,
-  LoaderCircle,
-} from 'lucide-react'
+import { LocationPicker, locationLabel, useSiteLocation } from '@/components/SiteLocation'
+import { useEffect, useState } from 'react'
+import { CloudSun, TrendingUp, Users, Wind, Droplets } from 'lucide-react'
 import { API_BASE_URL } from '@/config/api'
 
 const minute = 60_000
@@ -78,179 +68,6 @@ function Card({ icon: Icon, title, subtitle, children }) {
       </div>
       {children}
     </article>
-  )
-}
-
-const locationKey = 'ks-home-location'
-
-function locationLabel(place) {
-  return [
-    ...new Set([place.city, place.state, place.country !== 'IN' && place.country].filter(Boolean)),
-  ].join(', ')
-}
-
-function savedLocation() {
-  try {
-    const value = JSON.parse(sessionStorage.getItem(locationKey))
-    if (value && typeof value.city === 'string' && Number.isFinite(value.lat) && Number.isFinite(value.lon))
-      return value
-  } catch {
-    /* Storage is optional in private browsing. */
-  }
-  return null
-}
-
-function LocationPicker({ place, onChange }) {
-  const [open, setOpen] = useState(!place)
-  const [query, setQuery] = useState('')
-  const [options, setOptions] = useState([])
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const pending = useRef(null)
-  useEffect(() => () => pending.current?.abort(), [])
-
-  function choose(value) {
-    pending.current?.abort()
-    setOptions([])
-    setError('')
-    setBusy(false)
-    setOpen(!value)
-    setQuery('')
-    onChange(value)
-  }
-
-  async function locate(gps) {
-    if (busy) return
-    setBusy(true)
-    setOptions([])
-    setError('')
-    const controller = new AbortController()
-    pending.current = controller
-    try {
-      let params
-      if (gps) {
-        if (!navigator.geolocation) throw new Error()
-        const { coords } = await new Promise((resolve, reject) =>
-          navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000, maximumAge: 300000 }),
-        )
-        params = { lat: coords.latitude.toFixed(2), lon: coords.longitude.toFixed(2) }
-      } else {
-        params = { q: query.trim() }
-      }
-      if (controller.signal.aborted) return
-      const response = await fetch(API_BASE_URL + '/api/v1/home/locations?' + new URLSearchParams(params), {
-        signal: controller.signal,
-      })
-      if (!response.ok) throw new Error()
-      const places = await response.json()
-      if (controller.signal.aborted) return
-      if (!places.length) setError('No match. Try the nearest town or district.')
-      else if (places.length === 1) choose(places[0])
-      else setOptions(places)
-    } catch {
-      if (!controller.signal.aborted)
-        setError(
-          gps
-            ? 'Location unavailable. Enter a town or district instead.'
-            : 'Couldn’t find that location. Try another town.',
-        )
-    } finally {
-      if (pending.current === controller) setBusy(false)
-    }
-  }
-
-  return (
-    <div className="ks-locate text-sm">
-      {open ? (
-        <>
-          <form
-            className="flex flex-wrap items-center justify-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (query.trim()) locate(false)
-            }}
-          >
-            <div className="ks-field">
-              <MapPin size={17} className="shrink-0 text-primary" />
-              <input
-                value={query}
-                maxLength={100}
-                aria-label="Town or district"
-                placeholder="Enter your town or district"
-                className="min-w-0 flex-1 text-sm outline-none"
-                disabled={busy}
-                onChange={(e) => {
-                  setQuery(e.target.value)
-                  setOptions([])
-                  setError('')
-                }}
-              />
-              <button
-                type="submit"
-                disabled={busy || !query.trim()}
-                aria-label="Search location"
-                className="cursor-pointer rounded-full bg-primary p-2 text-white disabled:opacity-50"
-              >
-                {busy ? <LoaderCircle size={17} className="animate-spin" /> : <Search size={17} />}
-              </button>
-            </div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => locate(true)}
-              className="flex cursor-pointer items-center gap-2 rounded-full border bg-card px-4 py-3 text-xs font-semibold text-primary hover:bg-secondary"
-            >
-              <LocateFixed size={16} />
-              Use my location
-            </button>
-            {place && (
-              <button type="button" className="cursor-pointer px-2 text-xs" onClick={() => choose(place)}>
-                Cancel
-              </button>
-            )}
-          </form>
-          {options.length > 0 && (
-            <div
-              className="mt-3 flex flex-wrap items-center justify-center gap-2"
-              aria-label="Matching locations"
-            >
-              {options.map((item, i) => (
-                <button
-                  key={i}
-                  onClick={() => choose(item)}
-                  className="cursor-pointer rounded-xl border bg-card px-3 py-2 text-xs hover:border-primary"
-                >
-                  {locationLabel(item)}
-                </button>
-              ))}
-            </div>
-          )}
-          {error && (
-            <p className="mt-2 text-center text-xs text-destructive" role="alert">
-              {error}
-            </p>
-          )}
-        </>
-      ) : (
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <button
-            className="flex cursor-pointer items-center gap-2 rounded-full border bg-card px-4 py-2 font-medium"
-            onClick={() => setOpen(true)}
-          >
-            <MapPin size={16} className="text-primary" />
-            {locationLabel(place)}
-            <span className="text-xs text-primary">Change</span>
-          </button>
-          <button
-            className="cursor-pointer rounded-full p-1 text-muted-foreground hover:bg-secondary"
-            aria-label="Clear location"
-            onClick={() => choose(null)}
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-    </div>
   )
 }
 
@@ -426,22 +243,13 @@ function CommunityPreview() {
 }
 
 export default function HomeUpdates() {
-  const [place, setPlace] = useState(savedLocation)
-  function choose(next) {
-    setPlace(next)
-    try {
-      if (next) sessionStorage.setItem(locationKey, JSON.stringify(next))
-      else sessionStorage.removeItem(locationKey)
-    } catch {
-      /* The picker also works without browser storage. */
-    }
-  }
+  const { place, choose, locating, unavailable } = useSiteLocation()
   const key = JSON.stringify(place)
   return (
     <div className="ks-width ks-updates" id="updates">
       <div className="ks-heading">
         <h2>Farm updates</h2>
-        <LocationPicker place={place} onChange={choose} />
+        <LocationPicker place={place} onChange={choose} locating={locating} unavailable={unavailable} />
       </div>
       <div aria-label="Farm updates" role="region" className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {place ? (
@@ -449,7 +257,9 @@ export default function HomeUpdates() {
         ) : (
           <Card icon={CloudSun} title="Local weather" subtitle="Weather today">
             <p className="ks-weather-intro">
-              Choose your location to see temperature, humidity and wind speed.
+              {locating
+                ? 'Checking your current location…'
+                : 'Choose your location to see temperature, humidity and wind speed.'}
             </p>
           </Card>
         )}

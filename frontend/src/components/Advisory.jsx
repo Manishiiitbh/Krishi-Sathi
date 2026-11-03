@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { API_BASE_URL } from '@/config/api'
+import { LocationPicker, locationLabel, useSiteLocation } from './SiteLocation'
 import './advisory.css'
 
 const trimDetails = (values) =>
@@ -127,7 +128,22 @@ function FieldPanel({ field, draft, setDraft, onChange, weather, attempted, busy
 }
 
 export default function Advisory() {
-  const [field, setField] = useState(blank)
+  const { place, locating, unavailable } = useSiteLocation()
+  const [farm, setFarm] = useState(null)
+  const [editingLocation, setEditingLocation] = useState(false)
+  const [details, setDetails] = useState(blank)
+  const location = farm ?? place
+  const field = { ...details, city: location?.city ?? '' }
+  const locationName = location?.city ? locationLabel(location) : ''
+  const coordinates =
+    Number.isFinite(location?.lat) && Number.isFinite(location?.lon)
+      ? { lat: location.lat, lon: location.lon }
+      : undefined
+
+  function setField(next) {
+    setDetails(next)
+    if (next.city !== field.city) setFarm({ city: next.city })
+  }
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [language, setLanguage] = useState('Auto')
@@ -144,12 +160,32 @@ export default function Advisory() {
   const editor = useRef(null)
   const latest = messages.at(-1)
   const observation = messages.findLast((m) => m.role === 'assistant')
-  const sameTown = observation?.context.city === field.city
+  const sameTown =
+    observation?.context.city === field.city && observation?.locationKey === JSON.stringify(location)
+  const [localWeather, setLocalWeather] = useState(null)
+  useEffect(() => {
+    if (!Number.isFinite(location?.lat) || !Number.isFinite(location?.lon)) return
+    const controller = new AbortController()
+    const query = new URLSearchParams({ lat: location.lat, lon: location.lon })
+    fetch(API_BASE_URL + '/api/v1/home/weather?' + query, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((weather) => {
+        if (!controller.signal.aborted) setLocalWeather({ location, weather })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLocalWeather({ location, weather: null })
+      })
+    return () => controller.abort()
+  }, [location])
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
 
   useEffect(() => {
     const pane = log.current
     const reply = pane.querySelector('article:last-of-type')
+    if (!latest) {
+      pane.scrollTop = 0
+      return
+    }
     if (latest?.role === 'assistant' && reply) {
       const start = reply.getBoundingClientRect().top - pane.getBoundingClientRect().top
       pane.scrollTop += start - 16
@@ -230,7 +266,9 @@ export default function Advisory() {
     stopAudio()
     setListening(false)
     setBusy(false)
-    setField(blank)
+    setDetails(blank)
+    setFarm(null)
+    setEditingLocation(false)
     setMessages([])
     setInput('')
     setError('')
@@ -242,6 +280,7 @@ export default function Advisory() {
   async function ask(text, retry = false) {
     const message = text.trim()
     if (!message || pending.current || listening) return
+    setEditingLocation(false)
     const activeField = draft ? trimDetails(draft) : field
     if (draft) {
       setField(activeField)
@@ -265,6 +304,7 @@ export default function Advisory() {
         signal: request.signal,
         body: JSON.stringify({
           ...activeField,
+          coordinates: activeField.city === field.city ? coordinates : undefined,
           message,
           language,
           history: previous.slice(-10).map(({ role, content }) => ({ role, content })),
@@ -281,8 +321,22 @@ export default function Advisory() {
         return
       }
       const { reply, context, weather, suggestions } = payload.data
-      setField(context)
-      setMessages([...next, { role: 'assistant', content: reply, context, weather, suggestions }])
+      // A late GPS fix must not displace a town explicitly supplied in chat.
+      const changed = context.city !== activeField.city
+      const responseLocation = changed || activeField.city !== field.city ? { city: context.city } : location
+      if (changed) setFarm(responseLocation)
+      setDetails(context)
+      setMessages([
+        ...next,
+        {
+          role: 'assistant',
+          content: reply,
+          context,
+          weather,
+          suggestions,
+          locationKey: JSON.stringify(responseLocation),
+        },
+      ])
     } catch {
       if (pending.current === request)
         setError('The connection timed out or was interrupted. Please try again.')
@@ -296,6 +350,7 @@ export default function Advisory() {
   }
 
   const hindi = language === 'Hindi'
+  const confirmLocation = locationName && !farm && !messages.length
   return (
     <div className="ag-advisor">
       <header className="ag-title">
@@ -323,19 +378,85 @@ export default function Advisory() {
 
       <div className="ag-layout">
         <section className="ag-chat ag-panel" aria-label="Farm advisory chat">
+          <div className="ag-location">
+            {editingLocation ? (
+              <LocationPicker
+                locating={locating}
+                unavailable={unavailable && !locationName}
+                onCancel={() => setEditingLocation(false)}
+                onChange={(next) => {
+                  setFarm(next)
+                  setEditingLocation(false)
+                  editor.current?.focus()
+                }}
+              />
+            ) : (
+              <>
+                <span aria-live="polite">
+                  <MapPin />
+                  {confirmLocation ? (
+                    <>
+                      {hindi ? 'क्या आपका खेत ' : 'Is your farm near '}
+                      <strong>
+                        {locationName}
+                        {hindi ? ' के पास है?' : '?'}
+                      </strong>
+                    </>
+                  ) : locationName ? (
+                    <strong>{locationName}</strong>
+                  ) : locating && !farm ? (
+                    hindi ? (
+                      'स्थान खोज रहे हैं…'
+                    ) : (
+                      'Finding your location…'
+                    )
+                  ) : hindi ? (
+                    'आपका खेत किस शहर के पास है?'
+                  ) : (
+                    'Which town is your farm near?'
+                  )}
+                </span>
+                {confirmLocation && (
+                  <button className="ag-link" disabled={busy || !!draft} onClick={() => setFarm(place)}>
+                    <Check />
+                    {hindi ? 'हाँ' : 'Yes'}
+                  </button>
+                )}
+                <button
+                  className="ag-link"
+                  disabled={busy || !!draft}
+                  onClick={() => setEditingLocation(true)}
+                >
+                  {locationName
+                    ? hindi
+                      ? 'जगह बदलें'
+                      : 'Change location'
+                    : hindi
+                      ? 'जगह चुनें'
+                      : 'Set location'}
+                </button>
+              </>
+            )}
+          </div>
           <div ref={log} className="ag-log" role="log" aria-label="Conversation" aria-live="polite">
             {!messages.length && (
               <div className="ag-welcome">
                 <div className="ag-mark">
                   <Sprout />
                 </div>
-                <h2>
-                  {hindi ? 'नमस्ते! आज खेत में क्या चल रहा है?' : 'Namaste! How’s your field today?'}
-                </h2>
+                <h2>{hindi ? 'नमस्ते! आज खेत में क्या चल रहा है?' : 'Namaste! How’s your field today?'}</h2>
                 <p>
-                  {hindi
-                    ? 'अपनी फसल और नज़दीकी शहर का नाम बताएं या सीधे सवाल पूछें।'
-                    : 'Tell me what you’re growing and where, or just ask a question.'}
+                  {locationName && !confirmLocation
+                    ? hindi
+                      ? 'अपनी फसल के बारे में बताएं या कोई सवाल पूछें।'
+                      : 'Tell me what you’re growing or ask a question about your field.'
+                    : locationName
+                      ? hindi
+                        ? 'अगर खेत कहीं और है, तो उस जगह का नाम बताएं। आप क्या उगा रहे हैं?'
+                        : 'If your farm is somewhere else, tell me the nearest town here. What are you growing?'
+                      : hindi
+                        ? 'अपनी फसल और नज़दीकी शहर का नाम बताएं या सीधे सवाल पूछें।'
+                        : 'Tell me what you’re growing and where, or just ask a question.'}
                 </p>
                 <div className="ag-starters">
                   {starters.map(([Icon, question], index) => {
@@ -467,12 +588,17 @@ export default function Advisory() {
         </section>
         <FieldPanel
           draft={draft}
-          setDraft={setDraft}
+          setDraft={(value) => {
+            setEditingLocation(false)
+            setDraft(value)
+          }}
           field={field}
           onChange={setField}
           busy={busy}
-          weather={sameTown ? observation.weather : null}
-          attempted={sameTown}
+          weather={
+            sameTown ? observation.weather : localWeather?.location === location ? localWeather.weather : null
+          }
+          attempted={sameTown || localWeather?.location === location}
         />
       </div>
     </div>

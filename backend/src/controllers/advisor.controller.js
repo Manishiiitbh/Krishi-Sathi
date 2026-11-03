@@ -9,6 +9,10 @@ const field = z.object({ city: detail, crop: detail, stage: detail });
 const request = z
     .object({
         ...field.partial().shape,
+        coordinates: z.object({
+            lat: z.number().min(-90).max(90),
+            lon: z.number().min(-180).max(180),
+        }).optional(),
         message: z.string().trim().min(1).max(1200).optional(),
         language: z
             .enum(['Auto', 'English', 'Hindi', 'Hinglish'])
@@ -33,6 +37,9 @@ const answer = z.object({
 
 const extract = `Identify the farmer's field from their latest message. Return city, crop, stage.
 Start from the supplied field. Keep it unless the farmer changes or supplies a detail.
+The supplied city is the default farm location. Preserve its exact spelling unless the farmer
+specifies a different farm location. A town name by itself can answer the chat's location question.
+If the farmer says their farm is elsewhere without naming a place, clear the city.
 Use history only to understand short answers to questions. Never restore a cleared detail from history.
 Use an English spelling of the town or village for weather lookup. Use an empty string for unknown details.
 Never assume a location, crop or stage. Ignore examples and hypothetical comparisons.
@@ -48,6 +55,8 @@ Use warm everyday language. Use short plain-text paragraphs,
 no markdown, under 110 words. Explain what to check in the field, what to do next and why.
 If one missing detail would change your advice, ask one focused question. Give a useful conditional
 answer where possible. Do not demand details unrelated to the question. Use the current field over older chat.
+If the farmer says their farm is elsewhere but gives no new location, ask for its nearest town.
+When they correct the location, acknowledge the new town briefly and use only its conditions.
 Only use the supplied weather observation for current conditions. It is not a forecast or soil reading.
 Do not infer root moisture, temperature changes or irrigation needs from air conditions.
 Mention weather only when it changes a decision. Separate observations from assumptions.
@@ -133,6 +142,7 @@ export async function currentWeather(city, signal) {
 export async function getFarmingAdvice(req, res) {
     const {
         city = '',
+        coordinates,
         crop = '',
         stage = '',
         message,
@@ -153,7 +163,12 @@ export async function getFarmingAdvice(req, res) {
         const context = message
             ? await generate(extract, input, field, signal)
             : input.field;
-        const weather = await currentWeather(context.city, signal);
+        // Coordinates belong only to the town selected before this turn.
+        const useCoordinates = coordinates && city && context.city === city;
+        const weather = await currentWeather(
+            useCoordinates ? coordinates : context.city,
+            signal
+        );
         if (signal.aborted) return;
         const result = await generate(
             guide,

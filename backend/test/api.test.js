@@ -318,6 +318,27 @@ test('advisory follows a conversation, uses weather and handles missing observat
     assert.deepEqual((await api('advice', 'POST', field)).data.advice, [
         answer.reply,
     ]);
+    const coordinates = { lat: 25.61, lon: 85.14 };
+    const moved = { ...field, city: 'Nashik' };
+    responses.push(field, answer, moved, answer);
+    await api('advice', 'POST', {
+        ...field, coordinates, message: 'How is the weather?',
+    });
+    const local = weather.mock.calls.at(-1).arguments[1].params;
+    assert.equal(local.lat, coordinates.lat);
+    assert.equal(local.lon, coordinates.lon);
+    assert.equal(local.q, undefined);
+    assert.equal(calls.at(-1).coordinates, undefined);
+    await api('advice', 'POST', {
+        ...field, coordinates, message: 'My farm is in Nashik.',
+    });
+    const updated = weather.mock.calls.at(-1).arguments[1].params;
+    assert.equal(updated.q, moved.city);
+    assert.equal(updated.lat, undefined);
+    assert.equal(updated.lon, undefined);
+    await api('advice', 'POST', {
+        ...field, coordinates: { lat: 100, lon: 2 },
+    }, 400);
     await api('advice', 'POST', { message: ' ' }, 400);
     await api(
         'advice',

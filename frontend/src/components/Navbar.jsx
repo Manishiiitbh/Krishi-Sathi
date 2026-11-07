@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 const links = [
   ['Home', '/'],
@@ -22,6 +22,32 @@ function Brand() {
 
 export function Navbar({ dashboard }) {
   const [open, setOpen] = useState(false)
+  const navRef = useRef(null)
+  const { pathname, search } = useLocation()
+
+  useLayoutEffect(() => {
+    setOpen(false)
+  }, [pathname, search])
+
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    const active = nav.querySelector('[aria-current="page"]')
+    if (!active) {
+      nav.style.setProperty('--line-width', '0px')
+      return
+    }
+    function alignUnderline() {
+      const link = active.getBoundingClientRect()
+      nav.style.setProperty('--line-left', (link.left - nav.getBoundingClientRect().left) + 'px')
+      nav.style.setProperty('--line-width', link.width + 'px')
+    }
+    alignUnderline()
+    const observer = new ResizeObserver(alignUnderline)
+    observer.observe(nav)
+    for (const link of nav.children) observer.observe(link)
+    return () => observer.disconnect()
+  }, [pathname])
+
   return (
     <header
       className="ks-top"
@@ -31,7 +57,7 @@ export function Navbar({ dashboard }) {
     >
       <div className="ks-width">
         <Brand />
-        <nav id="site-links" aria-label="Main navigation" data-open={open}>
+        <nav ref={navRef} id="site-links" aria-label="Main navigation" data-open={open}>
           {links.map(([name, url]) => (
             <NavLink
               key={url}

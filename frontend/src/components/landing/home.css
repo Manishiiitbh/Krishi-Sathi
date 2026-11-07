@@ -80,6 +80,7 @@
   align-items: center;
 }
 .ks-top nav {
+  position: relative;
   gap: clamp(18px, 2.15vw, 38px);
 }
 .ks-top nav a,
@@ -91,21 +92,29 @@
   position: relative;
   color: #415147;
 }
-.ks-top nav a::after {
+.ks-top nav a:hover {
+  color: var(--field);
+}
+.ks-top nav a[aria-current] {
+  color: #09291d;
+}
+.ks-top nav::after {
   content: '';
   position: absolute;
-  inset: auto 0 -8px;
+  left: 0;
+  bottom: -8px;
   height: 2px;
   border-radius: 4px;
   background: var(--field);
-  transform: scaleX(0);
-  transition: transform 0.2s;
+  width: var(--line-width, 0px);
+  transform: translateX(var(--line-left, 0px));
+  transition: transform 320ms ease-in-out, width 320ms ease-in-out;
 }
-.ks-top nav a:is(:hover, [aria-current]) {
-  color: var(--field);
+.ks-access .ks-action {
+  background: #103d2c;
 }
-.ks-top nav a:is(:hover, [aria-current])::after {
-  transform: scaleX(1);
+.ks-access .ks-action:hover {
+  background: #000;
 }
 .ks-access {
   gap: 24px;
@@ -508,8 +517,12 @@
     margin-block: 9px;
     font-size: 15px;
   }
-  .ks-top nav a::after {
-    bottom: -4px;
+  .ks-top nav::after {
+    display: none;
+  }
+  .ks-top nav a[aria-current] {
+    text-decoration: underline 2px var(--field);
+    text-underline-offset: 5px;
   }
   .ks-tool-grid {
     grid-template-columns: 1fr 1fr;
@@ -704,6 +717,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .ks-top nav::after,
   .ks-home * {
     transition: none !important;
   }

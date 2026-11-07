@@ -5,7 +5,7 @@ import { Footer } from './Footer'
 import './landing/home.css'
 
 export function SiteLayout({ dashboard, children }) {
-  const { pathname, search, hash } = useLocation()
+  const { pathname, hash } = useLocation()
   const navigation = useNavigationType()
 
   useLayoutEffect(() => {
@@ -18,7 +18,7 @@ export function SiteLayout({ dashboard, children }) {
 
   return (
     <>
-      <Navbar key={pathname + search} dashboard={dashboard} />
+      <Navbar dashboard={dashboard} />
       {children ?? <Outlet />}
       <Footer />
     </>

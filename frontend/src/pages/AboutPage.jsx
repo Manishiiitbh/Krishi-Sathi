@@ -12,9 +12,9 @@ const values = [
   ],
 ]
 const team = [
-  ['Manish Singh', 'Founder', 'farmer-1'],
-  ['Aarav', 'CEO', 'farmer-3'],
-  ['Meera Patel', 'Chief Technology Officer', 'farmer-2'],
+  ['Manish Singh', 'Founder', 'manish-singh'],
+  ['Aarav', 'CEO', 'aarav'],
+  ['Ganneri Bharadwaja', 'CTO', 'ganneri-bharadwaja'],
 ]
 
 export default function AboutPage() {

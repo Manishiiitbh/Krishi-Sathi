@@ -78,7 +78,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/marketplace" element={<MarketplacePage />} />
         <Route path="/advisory" element={<AdvisoryPageMain />} />
-        <Route path="/crop-portal" element={withCropScope(CropAuth)} />
+        <Route path="/crop-portal" element={<CropAuth />} />
         <Route path="/store-login" element={<StoreLogin />} />
       </Route>
 

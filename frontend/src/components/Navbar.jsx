@@ -24,6 +24,8 @@ export function Navbar({ dashboard }) {
   const [open, setOpen] = useState(false)
   const navRef = useRef(null)
   const { pathname, search } = useLocation()
+  const signIn = pathname === '/crop-portal' ? '/crop-portal' : '/store-login'
+  const signUp = signIn + '?tab=signup'
 
   useLayoutEffect(() => {
     setOpen(false)
@@ -71,7 +73,7 @@ export function Navbar({ dashboard }) {
             </NavLink>
           ))}
           {!dashboard && (
-            <Link to="/store-login?tab=signup" className="min-[611px]:hidden">
+            <Link to={signUp} className="min-[611px]:hidden">
               Get started
             </Link>
           )}
@@ -81,8 +83,8 @@ export function Navbar({ dashboard }) {
             <Link to={dashboard}>Dashboard</Link>
           ) : (
             <>
-              <Link to="/store-login">Sign in</Link>
-              <Link to="/store-login?tab=signup" className="ks-action">
+              <Link to={signIn}>Sign in</Link>
+              <Link to={signUp} className="ks-action">
                 Get started <ArrowUpRight />
               </Link>
             </>

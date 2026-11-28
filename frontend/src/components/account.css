@@ -8,8 +8,23 @@
   color: var(--ink);
   background: radial-gradient(ellipse at top left, #e4efdf, transparent 60%), #f7f9f3;
 }
-.ks-account-card {
+.ks-account-wrap {
   width: min(100%, 1120px);
+}
+.ks-account-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.ks-account-back:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ks-account-card {
   display: grid;
   grid-template-columns: 46% 54%;
   background: white;
@@ -182,11 +197,6 @@
 .ks-role-options svg:nth-of-type(2) {
   margin-left: auto;
 }
-.ks-help {
-  justify-self: end;
-  font-size: 13px;
-  margin-top: -6px;
-}
 .ks-account-submit {
   display: flex;
   align-items: center;
@@ -237,9 +247,11 @@
   .ks-account {
     padding: 22px 4% 35px;
   }
+  .ks-account-wrap {
+    max-width: 510px;
+  }
   .ks-account-card {
     grid-template-columns: 100%;
-    max-width: 510px;
     border-radius: 22px;
   }
   .ks-account-photo {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Navigate, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   Eye,
@@ -13,6 +14,7 @@ import {
   User,
   Wheat,
 } from 'lucide-react'
+import { useSession } from './Session'
 import './account.css'
 
 function Field({ label, name, icon: Icon, children, ...props }) {
@@ -29,12 +31,14 @@ function Field({ label, name, icon: Icon, children, ...props }) {
 }
 
 export default function AccountForm(props) {
+  const { user, updateUser } = useSession()
   const [params] = useSearchParams()
   const signup = params.get('tab') === 'signup'
-  return <Account key={signup ? 'signup' : 'signin'} signup={signup} {...props} />
+  if (!props.crop && user) return <Navigate to="/store-dashboard" replace />
+  return <Account updateUser={updateUser} key={signup ? 'signup' : 'signin'} signup={signup} {...props} />
 }
 
-function Account({ crop, signup, api, destination }) {
+function Account({ updateUser, crop, signup, api, destination }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [role, setRole] = useState('farmer')
@@ -59,6 +63,7 @@ function Account({ crop, signup, api, destination }) {
     setLoading(true)
     setError('')
     const result = await api(signup ? 'register' : 'login', 'POST', body)
+    if (!crop && result.data) updateUser(result.data)
     if (!active.current) return
     if (result.error) {
       setLoading(false)
@@ -70,133 +75,142 @@ function Account({ crop, signup, api, destination }) {
 
   return (
     <main className="ks-account">
-      <div className="ks-account-card">
-        <div className="ks-account-photo">
-          <img src={crop ? '/images/harvester.jpg' : '/images/hero-farmer.jpg'} alt="" />
-          <div>
+      <div className="ks-account-wrap">
+        <button
+          type="button"
+          className="ks-account-back"
+          onClick={() => {
+            if (window.history.state?.idx > 0) navigate(-1)
+            else navigate('/', { replace: true })
+          }}
+        >
+          <ArrowLeft size={18} /> Back
+        </button>
+        <div className="ks-account-card">
+          <div className="ks-account-photo">
+            <img src={crop ? '/images/harvester.jpg' : '/images/hero-farmer.jpg'} alt="" />
+            <div>
+              <p>
+                {crop ? 'Your harvest.' : 'Smarter farming.'}
+                <br />
+                <em>{crop ? 'Your market.' : 'Better harvests.'}</em>
+              </p>
+              <span>
+                {crop
+                  ? 'List your produce, compare offers and connect directly with buyers.'
+                  : 'Check mandi prices, book equipment and get advice for your crops.'}
+              </span>
+            </div>
+          </div>
+          <section className="ks-account-body">
+            <div className="ks-account-label">
+              <Wheat size={18} />
+              {crop ? 'Sell crops' : 'Krishi Sathi'}
+            </div>
+            <h1>{signup ? 'Create your account' : 'Welcome back'}</h1>
             <p>
-              {crop ? 'Your harvest.' : 'Smarter farming.'}
-              <br />
-              <em>{crop ? 'Your market.' : 'Better harvests.'}</em>
-            </p>
-            <span>
               {crop
-                ? 'List your produce, compare offers and connect directly with buyers.'
-                : 'Check mandi prices, book equipment and get advice for your crops.'}
-            </span>
-          </div>
-        </div>
-        <section className="ks-account-body">
-          <div className="ks-account-label">
-            <Wheat size={18} />
-            {crop ? 'Sell crops' : 'Krishi Sathi'}
-          </div>
-          <h1>{signup ? 'Create your account' : 'Welcome back'}</h1>
-          <p>
-            {crop
-              ? signup
-                ? 'Join the crop marketplace as a farmer or buyer.'
-                : 'Sign in with your separate Sell crops account.'
-              : signup
-                ? 'Choose how you’ll use Krishi Sathi.'
-                : 'Sign in to open your farming dashboard.'}
-          </p>
-          <form onSubmit={submit} aria-busy={loading}>
-            {signup && (
-              <fieldset>
-                <legend>Account type</legend>
-                <div className="ks-role-options">
-                  {roles.map(([id, label, Icon]) => (
-                    <label key={id}>
-                      <input
-                        type="radio"
-                        name={crop ? 'role' : 'account_type'}
-                        value={id}
-                        checked={role === id}
-                        onChange={() => setRole(id)}
-                      />
-                      <Icon size={19} aria-hidden="true" />
-                      {label}
-                      {role === id && <Check size={16} aria-hidden="true" />}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-            {signup && !crop && (
-              <>
-                {role === 'business' && (
-                  <div>
-                    <label htmlFor="business_type">Business type</label>
-                    <select className="ks-entry" name="business_type" id="business_type" required>
-                      <option value="tractor">Equipment rentals</option>
-                      <option value="store">Farm supply store</option>
-                    </select>
+                ? signup
+                  ? 'Join the crop marketplace as a farmer or buyer.'
+                  : 'Sign in with your separate Sell crops account.'
+                : signup
+                  ? 'Choose how you’ll use Krishi Sathi.'
+                  : 'Sign in to open your farming dashboard.'}
+            </p>
+            <form onSubmit={submit} aria-busy={loading}>
+              {signup && (
+                <fieldset>
+                  <legend>Account type</legend>
+                  <div className="ks-role-options">
+                    {roles.map(([id, label, Icon]) => (
+                      <label key={id}>
+                        <input
+                          type="radio"
+                          name={crop ? 'role' : 'account_type'}
+                          value={id}
+                          checked={role === id}
+                          onChange={() => setRole(id)}
+                        />
+                        <Icon size={19} aria-hidden="true" />
+                        {label}
+                        {role === id && <Check size={16} aria-hidden="true" />}
+                      </label>
+                    ))}
                   </div>
-                )}
-                <div className="ks-profile">
-                  <Field
-                    name="full_name"
-                    label="Full name"
-                    icon={User}
-                    autoComplete="name"
-                    placeholder="Your name"
-                    maxLength={100}
-                    pattern=".*\S.*"
-                  />
-                  <Field
-                    name="phone"
-                    label="Phone number"
-                    icon={Phone}
-                    type="tel"
-                    autoComplete="tel"
-                    placeholder="+91 98765 43210"
-                  />
-                </div>
-              </>
-            )}
-            <Field
-              name="email"
-              label="Email address"
-              icon={Mail}
-              type="email"
-              autoComplete="username"
-              placeholder="you@example.com"
-              maxLength={254}
-            />
-            <Field
-              name="password"
-              label="Password"
-              icon={LockKeyhole}
-              type={visible ? 'text' : 'password'}
-              autoComplete={signup ? 'new-password' : 'current-password'}
-              placeholder={signup ? 'At least 8 characters' : 'Enter your password'}
-              minLength={8}
-              maxLength={256}
-            >
-              <button
-                type="button"
-                aria-label={visible ? 'Hide password' : 'Show password'}
-                onClick={() => setVisible(!visible)}
+                </fieldset>
+              )}
+              {signup && !crop && (
+                <>
+                  {role === 'business' && (
+                    <div>
+                      <label htmlFor="business_type">Business type</label>
+                      <select className="ks-entry" name="business_type" id="business_type" required>
+                        <option value="tractor">Equipment rentals</option>
+                        <option value="store">Farm supply store</option>
+                      </select>
+                    </div>
+                  )}
+                  <div className="ks-profile">
+                    <Field
+                      name="full_name"
+                      label="Full name"
+                      icon={User}
+                      autoComplete="name"
+                      placeholder="Your name"
+                      maxLength={100}
+                      pattern=".*\S.*"
+                    />
+                    <Field
+                      name="phone"
+                      label="Phone number"
+                      icon={Phone}
+                      type="tel"
+                      autoComplete="tel"
+                      placeholder="+91 98765 43210"
+                    />
+                  </div>
+                </>
+              )}
+              <Field
+                name="email"
+                label="Email address"
+                icon={Mail}
+                type="email"
+                autoComplete="username"
+                placeholder="you@example.com"
+                maxLength={254}
+              />
+              <Field
+                name="password"
+                label="Password"
+                icon={LockKeyhole}
+                type={visible ? 'text' : 'password'}
+                autoComplete={signup ? 'new-password' : 'current-password'}
+                placeholder={signup ? 'At least 8 characters' : 'Enter your password'}
+                minLength={8}
+                maxLength={256}
               >
-                {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                <button
+                  type="button"
+                  aria-label={visible ? 'Hide password' : 'Show password'}
+                  onClick={() => setVisible(!visible)}
+                >
+                  {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </Field>
+              {error && <p role="alert">{error}</p>}
+              <button type="submit" className="ks-account-submit" disabled={loading}>
+                {loading ? 'Please wait…' : signup ? 'Create account' : 'Sign in'} <ArrowRight size={18} />
               </button>
-            </Field>
-            {!signup && (
-              <Link className="ks-help" to="/contact">
-                Need help signing in?
+            </form>
+            <p className="ks-switch">
+              {signup ? 'Already have an account?' : 'Don’t have an account?'}{' '}
+              <Link replace to={signup ? pathname : pathname + '?tab=signup'}>
+                {signup ? 'Sign in' : 'Sign up'}
               </Link>
-            )}
-            {error && <p role="alert">{error}</p>}
-            <button type="submit" className="ks-account-submit" disabled={loading}>
-              {loading ? 'Please wait…' : signup ? 'Create account' : 'Sign in'} <ArrowRight size={18} />
-            </button>
-          </form>
-          <p className="ks-switch">
-            {signup ? 'Already have an account?' : 'Don’t have an account?'}{' '}
-            <Link to={signup ? pathname : pathname + '?tab=signup'}>{signup ? 'Sign in' : 'Sign up'}</Link>
-          </p>
-        </section>
+            </p>
+          </section>
+        </div>
       </div>
     </main>
   )

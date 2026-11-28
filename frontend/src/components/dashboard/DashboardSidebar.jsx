@@ -1,4 +1,5 @@
-import { store } from '@/lib/api'
+import { useSession } from '@/components/Session'
+import { Avatar } from '@/components/ProfileMenu'
 import { useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { cn } from "@/lib/utils"
@@ -19,6 +20,7 @@ const navItems = [
 ]
 
 export function DashboardSidebar() {
+  const {logout} = useSession()
   const [collapsed, setCollapsed] = useState(false)
   const location = useLocation()
 
@@ -57,14 +59,10 @@ export function DashboardSidebar() {
         </ul>
       </nav>
       <div className="border-sidebar-border max-md:border-l md:border-t md:p-3">
-        <Link to="/dashboard" className="hidden md:flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground">
+        <Link to="/settings" className="hidden md:flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground">
           <Settings className="h-5 w-5 shrink-0" />{!collapsed && <span>Settings</span>}
         </Link>
-        <button aria-label="Log out" onClick={async () => {
-          const { error } = await store("logout", "POST")
-          if (error) return alert(error.message)
-          window.location.assign("/")
-        }} className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-destructive/80 transition-colors hover:bg-destructive/5 hover:text-destructive">
+        <button aria-label="Log out" onClick={logout} className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-destructive/80 transition-colors hover:bg-destructive/5 hover:text-destructive">
           <LogOut className="h-5 w-5 shrink-0" />{!collapsed && <span className="hidden md:inline">Log Out</span>}
         </button>
       </div>
@@ -73,10 +71,11 @@ export function DashboardSidebar() {
 }
 
 export function DashboardTopbar() {
+  const {user}=useSession()
   return (
     <header className="md:sticky md:top-[var(--site-header-height)] z-40 flex items-center justify-between border-b border-border bg-card/95 px-4 md:px-6 py-4 backdrop-blur-md">
       <div>
-        <h1 className="text-base sm:text-xl font-bold text-foreground">Good Morning, Rajesh</h1>
+        <h1 className="text-base sm:text-xl font-bold text-foreground">Welcome, {user.full_name}</h1>
         <p className="hidden sm:block text-sm text-muted-foreground">Here is what is happening with your farm today.</p>
       </div>
       <div className="flex items-center gap-3">
@@ -90,11 +89,11 @@ export function DashboardTopbar() {
         </button>
         <div className="flex items-center gap-2.5">
           <div className="h-10 w-10 overflow-hidden rounded-xl">
-            <img src="/images/farmer-1.jpg" alt="Profile" className="h-full w-full object-cover" />
+            <Avatar photo={user.photo}/>
           </div>
           <div className="hidden md:block">
-            <p className="text-sm font-semibold text-foreground">Rajesh Patel</p>
-            <p className="text-[10px] text-muted-foreground">Farmer</p>
+            <p className="text-sm font-semibold text-foreground">{user.full_name}</p>
+            <p className="text-[10px] text-muted-foreground">{user.account_type}</p>
           </div>
         </div>
       </div>

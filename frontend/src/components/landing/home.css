@@ -119,7 +119,7 @@
 .ks-access {
   gap: 24px;
 }
-.ks-access button {
+.ks-access > button {
   display: none;
 }
 .ks-action {
@@ -492,7 +492,7 @@
   }
 }
 @media (max-width: 1000px) {
-  .ks-access button {
+  .ks-access > button {
     display: block;
     padding: 6px;
   }

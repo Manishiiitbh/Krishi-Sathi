@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import {
+    LayoutDashboard,
     Search,
     Heart,
     ShoppingCart,
@@ -246,6 +247,10 @@ export default function MarketplaceHeader({ cartCount, wishlistCount, onSearch, 
 
                     {/* Actions */}
                     <div className="header-actions">
+                        <button className="header-action-btn" onClick={() => onNavigate?.('/store-dashboard')}>
+                            <LayoutDashboard size={20} />
+                            <span>Dashboard</span>
+                        </button>
                         <button className="header-action-btn" onClick={() => onNavigate?.('/my-orders')}>
                             <Package size={20} />
                             <span>Orders</span>
@@ -272,6 +277,7 @@ export default function MarketplaceHeader({ cartCount, wishlistCount, onSearch, 
             {/* Mobile Menu */}
             {mobileMenuOpen && (
                 <div className="mobile-menu">
+                    <button className="mobile-nav-link" onClick={() => onNavigate?.('/store-dashboard')}>Dashboard</button>
                     <button className="mobile-nav-link" onClick={() => onNavigate?.('/my-orders')}>My Orders</button>
                     <div className="mobile-actions">
                         <button className="mobile-action-btn" onClick={() => { onCartOpen?.(); setMobileMenuOpen(false) }}>

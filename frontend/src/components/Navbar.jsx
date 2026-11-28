@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
+
 const links = [
   ['Home', '/'],
   ['Services', '/services'],
@@ -20,11 +21,11 @@ function Brand() {
   )
 }
 
-export function Navbar({ dashboard }) {
+export function Navbar() {
   const [open, setOpen] = useState(false)
   const navRef = useRef(null)
   const { pathname, search } = useLocation()
-  const signIn = pathname === '/crop-portal' ? '/crop-portal' : '/store-login'
+  const signIn = '/store-login'
   const signUp = signIn + '?tab=signup'
 
   useLayoutEffect(() => {
@@ -40,7 +41,7 @@ export function Navbar({ dashboard }) {
     }
     function alignUnderline() {
       const link = active.getBoundingClientRect()
-      nav.style.setProperty('--line-left', (link.left - nav.getBoundingClientRect().left) + 'px')
+      nav.style.setProperty('--line-left', link.left - nav.getBoundingClientRect().left + 'px')
       nav.style.setProperty('--line-width', link.width + 'px')
     }
     alignUnderline()
@@ -72,23 +73,15 @@ export function Navbar({ dashboard }) {
               {name}
             </NavLink>
           ))}
-          {!dashboard && (
-            <Link to={signUp} className="min-[611px]:hidden">
-              Get started
-            </Link>
-          )}
+          <Link to={signUp} className="min-[611px]:hidden">
+            Get started
+          </Link>
         </nav>
         <div className="ks-access">
-          {dashboard ? (
-            <Link to={dashboard}>Dashboard</Link>
-          ) : (
-            <>
-              <Link to={signIn}>Sign in</Link>
-              <Link to={signUp} className="ks-action">
-                Get started <ArrowUpRight />
-              </Link>
-            </>
-          )}
+          <Link to={signIn}>Sign in</Link>
+          <Link to={signUp} className="ks-action">
+            Get started <ArrowUpRight />
+          </Link>
           <button
             aria-controls="site-links"
             aria-expanded={open}

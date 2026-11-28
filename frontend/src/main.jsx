@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import App from './App'
+import { SessionProvider } from './components/Session'
 import { SiteLocationProvider } from './components/SiteLocation'
 
 // ─── Global Styles ───
@@ -32,7 +33,9 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <Toaster position="top-center" reverseOrder={false} />
       <SiteLocationProvider>
-        <App />
+        <SessionProvider>
+          <App />
+        </SessionProvider>
       </SiteLocationProvider>
     </BrowserRouter>
   </React.StrictMode>

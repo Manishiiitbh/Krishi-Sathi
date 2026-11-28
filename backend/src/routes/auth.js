@@ -3,7 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { z } from 'zod';
-import { record, required } from '../database.js';
+import { atomic, record, required } from '../database.js';
 
 const derive = promisify(scrypt);
 const digest = (token) => createHash('sha256').update(token).digest('hex');
@@ -21,6 +21,46 @@ const storeProfile = z.object({
     account_type: z.enum(['farmer', 'business']),
     business_type: z.enum(['tractor', 'store']).nullish(),
 });
+const profileChanges = storeProfile
+    .pick({ full_name: true, phone: true })
+    .extend({
+        email: credentials.shape.email,
+        current_password: credentials.shape.password.optional(),
+        photo: z
+            .string()
+            .max(90000)
+            .regex(
+                /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/,
+                'Choose a JPEG profile photo'
+            )
+            .nullable()
+            .optional(),
+    })
+    .strict();
+const passwordChanges = z
+    .object({
+        current_password: credentials.shape.password,
+        new_password: credentials.shape.password,
+    })
+    .strict();
+
+async function verifyCurrentPassword(req, password) {
+    const account = await req.db
+        .collection('users')
+        .findOne(
+            { id: req.user.id, portal: 'store' },
+            { projection: { salt: 1, hash: 1 } }
+        );
+    required(password && account, 'Enter your current password', 400);
+    const candidate = await derive(password, account.salt, 64);
+    required(
+        timingSafeEqual(candidate, Buffer.from(account.hash, 'hex')),
+        'Current password is incorrect',
+        403
+    );
+    return account.hash;
+}
+
 const limiter = rateLimit({
     windowMs: 60000,
     limit: 25,
@@ -104,13 +144,11 @@ export function auth(portal) {
     });
     router.use(async (req, res, next) => {
         const token = required(req.cookies[name], 'Please log in', 401);
-        const session = await req.db
-            .collection('sessions')
-            .findOne({
-                _id: digest(token),
-                portal,
-                expires: { $gt: new Date() },
-            });
+        const session = await req.db.collection('sessions').findOne({
+            _id: digest(token),
+            portal,
+            expires: { $gt: new Date() },
+        });
         required(session, 'Session expired', 401);
         req.user = required(
             await req.db
@@ -125,6 +163,78 @@ export function auth(portal) {
         next();
     });
     router.get('/me', (req, res) => res.json(req.user));
+    if (portal === 'store') {
+        const settingsLimit = rateLimit({
+            windowMs: 60000,
+            limit: 12,
+            keyGenerator: (req) => req.user.id,
+            message: { message: 'Too many changes. Try again in a minute.' },
+        });
+        router.patch('/profile', settingsLimit, async (req, res) => {
+            const { current_password, ...changes } = profileChanges.parse(
+                req.body
+            );
+            const filter = { id: req.user.id, portal, email: req.user.email };
+            if (changes.email !== req.user.email) {
+                filter.hash = await verifyCurrentPassword(
+                    req,
+                    current_password
+                );
+            }
+            const updated = await req.db
+                .collection('users')
+                .findOneAndUpdate(
+                    filter,
+                    { $set: changes },
+                    {
+                        returnDocument: 'after',
+                        projection: { _id: 0, hash: 0, salt: 0 },
+                    }
+                );
+            res.json(
+                required(updated, 'Account changed. Reload and try again.', 409)
+            );
+        });
+
+        router.patch('/password', settingsLimit, async (req, res) => {
+            const { current_password, new_password } = passwordChanges.parse(
+                req.body
+            );
+            const previous = await verifyCurrentPassword(req, current_password);
+            required(
+                current_password !== new_password,
+                'Choose a different password',
+                400
+            );
+            const salt = randomBytes(16).toString('hex');
+            const hash = (await derive(new_password, salt, 64)).toString('hex');
+            await atomic(req.db, async (session) => {
+                const updated = await req.db
+                    .collection('users')
+                    .updateOne(
+                        { id: req.user.id, portal, hash: previous },
+                        { $set: { salt, hash } },
+                        { session }
+                    );
+                required(
+                    updated.matchedCount,
+                    'Password changed. Sign in again.',
+                    409
+                );
+                await req.db
+                    .collection('sessions')
+                    .deleteMany(
+                        {
+                            portal,
+                            user_id: req.user.id,
+                            _id: { $ne: digest(req.cookies[name]) },
+                        },
+                        { session }
+                    );
+            });
+            res.json({ success: true });
+        });
+    }
     return router;
 }
 export const allow = (role) => (req, res, next) => {

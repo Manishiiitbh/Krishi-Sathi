@@ -1,8 +1,10 @@
+import { ProfileMenu } from '@/components/ProfileMenu'
+import { useSession } from '@/components/Session'
 import { useEffect, useState } from 'react'
 import { store } from '@/lib/api'
 import { useNavigate } from 'react-router-dom'
 import {
-    Leaf, Tractor, Store, Package, ShoppingBag, LogOut,
+    Settings, Leaf, Tractor, Store, Package, ShoppingBag, LogOut,
     TrendingUp, Users, ArrowRight, BarChart3, Boxes, MessageSquare, ListChecks
 } from 'lucide-react'
 
@@ -15,34 +17,16 @@ function getGreeting() {
 
 export default function Dashboard() {
     const navigate = useNavigate()
-    const [profile, setProfile] = useState(null)
+    const {user: profile, logout: handleLogout} = useSession()
     const [productCount, setProductCount] = useState(0)
     const [orderCount, setOrderCount] = useState(0)
 
     useEffect(() => {
-        const getProfile = async () => {
-            const { data: user } = await store('me')
-            if (!user) { navigate('/store-login'); return }
-            setProfile(user)
-            const { data } = await store('stats')
+        store('stats').then(({data}) => {
             setProductCount(data?.products || 0)
             setOrderCount(data?.orders || 0)
-        }
-        getProfile()
-    }, [navigate])
-
-    const handleLogout = async () => {
-        const { error } = await store('logout', 'POST')
-        if (error) return alert(error.message)
-        navigate('/store-login')
-    }
-
-    if (!profile) return (
-        <div className="dash-loading">
-            <div className="dash-loading-spinner" />
-            <p>Loading your dashboard...</p>
-        </div>
-    )
+        })
+    }, [profile.id])
 
     const isFarmer = profile.account_type === 'farmer'
     const isBusiness = profile.account_type === 'business'
@@ -126,6 +110,10 @@ export default function Dashboard() {
                             </button>
                         </>
                     )}
+                    <button className="dash-nav-item" onClick={() => navigate('/settings')}>
+                        <Settings size={18} />
+                        <span>Settings</span>
+                    </button>
                 </nav>
 
                 <div className="dash-sidebar-footer">
@@ -148,10 +136,7 @@ export default function Dashboard() {
                         </p>
                     </div>
                     <div className="dash-header-actions">
-                        <button className="dash-header-btn" onClick={handleLogout}>
-                            <LogOut size={16} />
-                            Logout
-                        </button>
+                        <ProfileMenu />
                     </div>
                 </header>
 

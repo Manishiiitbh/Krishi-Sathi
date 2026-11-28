@@ -322,7 +322,9 @@ test('advisory follows a conversation, uses weather and handles missing observat
     const moved = { ...field, city: 'Nashik' };
     responses.push(field, answer, moved, answer);
     await api('advice', 'POST', {
-        ...field, coordinates, message: 'How is the weather?',
+        ...field,
+        coordinates,
+        message: 'How is the weather?',
     });
     const local = weather.mock.calls.at(-1).arguments[1].params;
     assert.equal(local.lat, coordinates.lat);
@@ -330,15 +332,23 @@ test('advisory follows a conversation, uses weather and handles missing observat
     assert.equal(local.q, undefined);
     assert.equal(calls.at(-1).coordinates, undefined);
     await api('advice', 'POST', {
-        ...field, coordinates, message: 'My farm is in Nashik.',
+        ...field,
+        coordinates,
+        message: 'My farm is in Nashik.',
     });
     const updated = weather.mock.calls.at(-1).arguments[1].params;
     assert.equal(updated.q, moved.city);
     assert.equal(updated.lat, undefined);
     assert.equal(updated.lon, undefined);
-    await api('advice', 'POST', {
-        ...field, coordinates: { lat: 100, lon: 2 },
-    }, 400);
+    await api(
+        'advice',
+        'POST',
+        {
+            ...field,
+            coordinates: { lat: 100, lon: 2 },
+        },
+        400
+    );
     await api('advice', 'POST', { message: ' ' }, 400);
     await api(
         'advice',
@@ -492,4 +502,55 @@ test('home location search, GPS, validation and per-location caches', async (t) 
         ['Rice', 'Wheat']
     );
     assert.equal(national.markets.length, 0);
+});
+
+test('profile updates are private, preserve roles and require proof for credential changes', async () => {
+    const api = client(),
+        other = client();
+    const signup = { ...credentials, email: 'profile@example.com' };
+    const profile = {
+        full_name: 'Farm User',
+        phone: '9876543210',
+        email: signup.email,
+    };
+    await api('profile', 'PATCH', profile, 401);
+    await api('register', 'POST', signup, 201);
+    await other('login', 'POST', signup);
+    await api('profile', 'PATCH', { ...profile, role: 'lister' }, 400);
+    await api(
+        'profile',
+        'PATCH',
+        { ...profile, photo: 'data:image/svg+xml;base64,AA==' },
+        400
+    );
+    const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==';
+    const user = await api('profile', 'PATCH', { ...profile, photo });
+    assert.equal(user.full_name, profile.full_name);
+    assert.equal(user.hash, undefined);
+    assert.equal(user.salt, undefined);
+    assert.equal((await other('me')).photo, photo);
+    const email = 'updated@example.com';
+    await api('profile', 'PATCH', { ...profile, email }, 400);
+    await api('profile', 'PATCH', {
+        ...profile,
+        email,
+        photo: null,
+        current_password: signup.password,
+    });
+    assert.equal((await api('me')).photo, null);
+    const new_password = 'replacement-secret';
+    await api(
+        'password',
+        'PATCH',
+        { current_password: 'incorrect', new_password },
+        403
+    );
+    await api('password', 'PATCH', {
+        current_password: signup.password,
+        new_password,
+    });
+    assert.equal((await api('me')).email, email);
+    await other('me', 'GET', undefined, 401);
+    await other('login', 'POST', { email, password: signup.password }, 401);
+    await other('login', 'POST', { email, password: new_password });
 });

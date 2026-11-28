@@ -46,6 +46,7 @@ import CropStoreDashboard from './pages/crop-portal/StoreDashboard'
 
 // ─── Store / E-Commerce Pages (from Krishisathi-Dashboard) ───
 import StoreLogin from './pages/store/StoreLogin'
+import SettingsPage from './pages/SettingsPage'
 import StoreDashboard from './pages/store/StoreDashboard'
 import StoreHome from './pages/store/StoreHome'
 import ProductDetail from './components/store/ProductDetail'
@@ -68,18 +69,20 @@ export default function App() {
           PUBLIC ROUTES (from KrishiSathi-Frontend)
           These use Tailwind — NO scope wrapper needed
           ══════════════════════════════════════════════ */}
+      <Route element={<SiteLayout standalone />}>
+        <Route path="/auth" element={<AuthPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/crop-portal" element={<CropAuth />} />
+        <Route path="/store-login" element={<StoreLogin />} />
+      </Route>
       <Route element={<SiteLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/services" element={<ServicesPage />} />
         <Route path="/schemes" element={<SchemesPage />} />
         <Route path="/contact" element={<ContactPage />} />
-        <Route path="/auth" element={<AuthPage />} />
-        <Route path="/login" element={<LoginPage />} />
         <Route path="/marketplace" element={<MarketplacePage />} />
         <Route path="/advisory" element={<AdvisoryPageMain />} />
-        <Route path="/crop-portal" element={<CropAuth />} />
-        <Route path="/store-login" element={<StoreLogin />} />
       </Route>
 
       {/* ══════════════════════════════════════════════
@@ -114,6 +117,7 @@ export default function App() {
           Wrapped in .store-scope to isolate CSS
           ══════════════════════════════════════════════ */}
       <Route element={<ProtectedRoute />}>
+        <Route path="/settings" element={<SettingsPage />} />
         <Route path="/store-dashboard" element={withStoreScope(StoreDashboard)} />
         <Route path="/store" element={withStoreScope(StoreHome)} />
         <Route path="/store/product/:id" element={withStoreScope(ProductDetail)} />

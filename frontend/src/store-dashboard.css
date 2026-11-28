@@ -331,7 +331,7 @@
     }
 
     .store-scope .dash-header {
-        flex-direction: column;
+        overflow-wrap: anywhere;
         gap: 16px;
     }
 

@@ -2,6 +2,9 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 
+import { useSession } from './Session'
+import { ProfileMenu } from './ProfileMenu'
+
 const links = [
   ['Home', '/'],
   ['Services', '/services'],
@@ -23,6 +26,7 @@ function Brand() {
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
+  const { user } = useSession()
   const navRef = useRef(null)
   const { pathname, search } = useLocation()
   const signIn = '/store-login'
@@ -73,15 +77,25 @@ export function Navbar() {
               {name}
             </NavLink>
           ))}
-          <Link to={signUp} className="min-[611px]:hidden">
-            Get started
-          </Link>
+          {user === null && (
+            <Link to={signUp} className="min-[611px]:hidden">
+              Get started
+            </Link>
+          )}
         </nav>
         <div className="ks-access">
-          <Link to={signIn}>Sign in</Link>
-          <Link to={signUp} className="ks-action">
-            Get started <ArrowUpRight />
-          </Link>
+          {user ? (
+            <ProfileMenu key={pathname} onOpen={() => setOpen(false)} />
+          ) : user === null ? (
+            <>
+              <Link to={signIn}>Sign in</Link>
+              <Link to={signUp} className="ks-action">
+                Get started <ArrowUpRight />
+              </Link>
+            </>
+          ) : (
+            <span className="size-10 rounded-full bg-secondary" />
+          )}
           <button
             aria-controls="site-links"
             aria-expanded={open}

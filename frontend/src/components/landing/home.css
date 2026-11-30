@@ -492,6 +492,9 @@
   }
 }
 @media (max-width: 1000px) {
+  .ks-access .ks-profile-dropdown {
+    right: -44px;
+  }
   .ks-access > button {
     display: block;
     padding: 6px;

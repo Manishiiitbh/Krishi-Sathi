@@ -18,7 +18,7 @@ export function Avatar({ photo, size = 40 }) {
   )
 }
 
-export function ProfileMenu() {
+export function ProfileMenu({ onOpen }) {
   const { user, logout } = useSession()
   const [open, setOpen] = useState(false)
   const root = useRef(null)
@@ -51,7 +51,10 @@ export function ProfileMenu() {
         className="flex cursor-pointer items-center gap-2 rounded-full"
         aria-expanded={open}
         aria-label={'Account menu for ' + user.full_name}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (!open) onOpen?.()
+          setOpen(!open)
+        }}
       >
         <span className="relative flex">
           <Avatar photo={user.photo} />
@@ -62,7 +65,7 @@ export function ProfileMenu() {
       </button>
       {open && (
         <div
-          className="absolute top-full right-0 mt-3 w-[min(280px,90vw)] rounded-2xl border border-border bg-white p-2 text-sm shadow-xl"
+          className="ks-profile-dropdown absolute top-full right-0 mt-3 w-[min(280px,90vw)] rounded-2xl border border-border bg-white p-2 text-sm shadow-xl"
           onClick={() => setOpen(false)}
         >
           <div className="mb-1 border-b border-border p-3">

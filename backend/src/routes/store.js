@@ -319,13 +319,30 @@ router.patch('/sales/:id', seller, async (req, res) => {
     res.json({ status });
 });
 router.get('/stats', async (req, res) => {
-    const selling = req.user.business_type === 'store';
-    const products = await req.db
-        .collection('products')
-        .countDocuments({ seller_id: req.user.id });
-    const orders = await req.db
-        .collection('orders')
-        .countDocuments({ [selling ? 'seller_id' : 'buyer_id']: req.user.id });
-    res.json({ products, orders });
+    const { id, business_type } = req.user;
+    const count = (collection, query) => req.db.collection(collection).countDocuments(query);
+    if (business_type === 'tractor') {
+        const [equipment, bookings, upcoming] = await Promise.all([
+            count('equipment', { owner_id: id }),
+            count('bookings', { owner_id: id }),
+            count('bookings', { owner_id: id, start_time: { $gt: new Date() } }),
+        ]);
+        return res.json({ equipment, bookings, upcoming });
+    }
+    if (business_type === 'store') {
+        const [products, orders, pending] = await Promise.all([
+            count('products', { seller_id: id }),
+            count('orders', { seller_id: id }),
+            count('orders', { seller_id: id, status: 'pending' }),
+        ]);
+        return res.json({ products, orders, pending });
+    }
+    const [orders, wishlist, cart, bookings] = await Promise.all([
+        count('orders', { buyer_id: id }),
+        count('wishlist', { user_id: id }),
+        count('cart', { user_id: id }),
+        count('bookings', { renter_id: id, end_time: { $gt: new Date() } }),
+    ]);
+    res.json({ orders, wishlist, cart, bookings });
 });
 export default router;

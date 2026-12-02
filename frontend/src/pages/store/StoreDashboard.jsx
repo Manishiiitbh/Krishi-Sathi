@@ -1,268 +1,253 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  Heart,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Package,
+  PackagePlus,
+  Settings,
+  ShoppingCart,
+  Sparkles,
+  Store,
+  Tractor,
+  Wheat,
+  X,
+  ClipboardList,
+  Landmark,
+  Clock3,
+} from 'lucide-react'
 import { ProfileMenu } from '@/components/ProfileMenu'
 import { useSession } from '@/components/Session'
-import { useEffect, useState } from 'react'
+import HomeUpdates from '@/components/landing/HomeUpdates'
 import { store } from '@/lib/api'
-import { useNavigate } from 'react-router-dom'
-import {
-    Settings, Leaf, Tractor, Store, Package, ShoppingBag, LogOut,
-    TrendingUp, Users, ArrowRight, BarChart3, Boxes, MessageSquare, ListChecks
-} from 'lucide-react'
 
-function getGreeting() {
-    const hour = new Date().getHours()
-    if (hour < 12) return 'Good Morning'
-    if (hour < 17) return 'Good Afternoon'
-    return 'Good Evening'
+const shop = ['/store', Store, 'Krishi Store', 'wheat-seeds']
+const rent = ['/renter', Tractor, 'Rent equipment', 'modern-tractor']
+const sell = ['/crop-portal', Wheat, 'Sell crops', 'hero-vegetables']
+const chat = ['/mcp', MessageSquare, 'Krishi AI Chat', 'hero-farmer']
+const advice = ['/advisor', Sparkles, 'AI advisory']
+const orders = ['/my-orders', Package, 'My orders']
+const cart = ['/cart', ShoppingCart, 'Cart']
+const saved = ['/wishlist', Heart, 'Wishlist']
+const schemes = ['/schemes', Landmark, 'Schemes', 'farmer-3']
+const add = ['/store/add', PackagePlus, 'Add product', 'wheat-seeds']
+const listings = ['/lister', ClipboardList, 'Listed products', 'farm-tools']
+const sales = ['/business-orders', Package, 'Orders received', 'hero-vegetables']
+const fleet = ['/equipment-lister', Tractor, 'Manage fleet', 'modern-tractor']
+const settings = ['/settings', Settings, 'Settings']
+
+const dashboards = {
+  farmer: {
+    label: 'Farmer',
+    groups: [
+      ['Marketplace', [shop, rent, sell]],
+      ['Shopping', [orders, cart, saved]],
+      ['Farm tools', [advice, chat, schemes]],
+    ],
+    primary: advice,
+    action: 'Ask Krishi AI',
+    shortcuts: [shop, rent, sell, chat],
+    stats: [
+      ['orders', orders, 'Orders placed'],
+      ['bookings', rent, 'Active bookings'],
+      ['cart', cart, 'Products in cart'],
+      ['wishlist', saved, 'Saved items'],
+    ],
+  },
+  store: {
+    label: 'Store owner',
+    groups: [['My business', [add, listings, sales]]],
+    primary: add,
+    action: 'Add product',
+    shortcuts: [listings, sales],
+    stats: [
+      ['products', listings, 'Listed products'],
+      ['orders', sales, 'Orders received'],
+      ['pending', sales, 'Pending orders', Clock3],
+    ],
+  },
+  tractor: {
+    label: 'Equipment owner',
+    groups: [['My business', [fleet]]],
+    primary: fleet,
+    action: 'Manage fleet',
+    shortcuts: [fleet, schemes],
+    stats: [
+      ['equipment', fleet, 'Machines listed'],
+      ['bookings', fleet, 'Total bookings', ClipboardList],
+      ['upcoming', fleet, 'Upcoming bookings', CalendarDays],
+    ],
+  },
+}
+
+function Sidebar({ config, close }) {
+  const { logout } = useSession()
+  return (
+    <div className="dash-rail">
+      <div className="dash-logo">
+        <Link to="/" className="ks-brand">
+          <span aria-hidden="true" />
+          Krishi Sathi
+        </Link>
+        {close && (
+          <button aria-label="Close navigation" onClick={close}>
+            <X />
+          </button>
+        )}
+      </div>
+      <nav aria-label="Dashboard navigation" onClick={close}>
+        <Link aria-current="page" to="/store-dashboard">
+          <LayoutDashboard />
+          Dashboard
+        </Link>
+        {config.groups.map(([name, links]) => (
+          <div key={name}>
+            <p>{name}</p>
+            {links.map(([path, Icon, label]) => (
+              <Link to={path} key={path}>
+                <Icon />
+                {label}
+              </Link>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="dash-account">
+        <Link to={settings[0]}>
+          <Settings />
+          Settings
+        </Link>
+        <button onClick={logout}>
+          <LogOut />
+          Sign out
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function Activity({ config }) {
+  const [data, setData] = useState()
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    let active = true
+    setData(undefined)
+    store('stats').then(({ data }) => {
+      if (active) setData(data)
+    })
+    return () => {
+      active = false
+    }
+  }, [retry])
+  if (data === null)
+    return (
+      <p role="alert" className="dash-retry">
+        Couldn’t load account activity. <button onClick={() => setRetry((n) => n + 1)}>Try again</button>
+      </p>
+    )
+  return (
+    <section aria-label="Account activity" className="dash-counts" aria-busy={data === undefined}>
+      {config.stats.map(([key, [path, Icon], label, Symbol = Icon]) => (
+        <Link to={path} key={key}>
+          <span className="dash-icon">
+            <Symbol size={22} />
+          </span>
+          <div>
+            <strong>{data?.[key]?.toLocaleString('en-IN') ?? '—'}</strong>
+            <p>{label}</p>
+          </div>
+        </Link>
+      ))}
+    </section>
+  )
 }
 
 export default function Dashboard() {
-    const navigate = useNavigate()
-    const {user: profile, logout: handleLogout} = useSession()
-    const [productCount, setProductCount] = useState(0)
-    const [orderCount, setOrderCount] = useState(0)
-
-    useEffect(() => {
-        store('stats').then(({data}) => {
-            setProductCount(data?.products || 0)
-            setOrderCount(data?.orders || 0)
-        })
-    }, [profile.id])
-
-    const isFarmer = profile.account_type === 'farmer'
-    const isBusiness = profile.account_type === 'business'
-    const businessType = profile.business_type
-
-    const showRentals = isFarmer || (isBusiness && businessType === 'tractor')
-    const showStore = isFarmer || (isBusiness && businessType === 'store')
-    const showIncomingOrders = isBusiness && businessType === 'store'
-
-    return (
-        <div className="dash-page">
-            {/* Sidebar */}
-            <aside className="dash-sidebar">
-                <div className="dash-sidebar-brand" onClick={() => navigate('/store-dashboard')}>
-                    <Leaf size={24} />
-                    <span>Krishi Sathi</span>
-                </div>
-
-                <nav className="dash-sidebar-nav">
-                    <div className="dash-nav-section-label">Main</div>
-                    <button className="dash-nav-item active" onClick={() => navigate('/store-dashboard')}>
-                        <BarChart3 size={18} />
-                        <span>Dashboard</span>
-                    </button>
-
-                    {showStore && (
-                        <button className="dash-nav-item" onClick={() => navigate(isBusiness ? '/store/add' : '/store')}>
-                            <Store size={18} />
-                            <span>{isBusiness ? 'Add Product' : 'Krishi Store'}</span>
-                        </button>
-                    )}
-
-                    {showRentals && (
-                        <button className="dash-nav-item" onClick={() => navigate(isBusiness ? '/equipment-lister' : '/renter')}>
-                            <Tractor size={18} />
-                            <span>{isBusiness ? 'Manage Fleet' : 'Rent Equipment'}</span>
-                        </button>
-                    )}
-
-                    {showIncomingOrders && (
-                        <>
-                            <button className="dash-nav-item" onClick={() => navigate('/lister')}>
-                                <ListChecks size={18} />
-                                <span>Listed Products</span>
-                            </button>
-                            <button className="dash-nav-item" onClick={() => navigate('/business-orders')}>
-                                <Boxes size={18} />
-                                <span>Orders Received</span>
-                            </button>
-                        </>
-                    )}
-
-                    {isFarmer && (
-                        <>
-                            <div className="dash-nav-section-label">Shopping</div>
-                            <button className="dash-nav-item" onClick={() => navigate('/my-orders')}>
-                                <Package size={18} />
-                                <span>My Orders</span>
-                            </button>
-                            <button className="dash-nav-item" onClick={() => navigate('/cart')}>
-                                <ShoppingBag size={18} />
-                                <span>Cart</span>
-                            </button>
-                            <button className="dash-nav-item" onClick={() => navigate('/wishlist')}>
-                                <ShoppingBag size={18} />
-                                <span>Wishlist</span>
-                            </button>
-                        </>
-                    )}
-
-                    {isFarmer && (
-                        <>
-                            <div className="dash-nav-section-label">Tools</div>
-                            <button className="dash-nav-item" onClick={() => navigate('/advisor')}>
-                                <Leaf size={18} />
-                                <span>AI Advisory</span>
-                            </button>
-                            <button className="dash-nav-item" onClick={() => navigate('/mcp')}>
-                                <MessageSquare size={18} />
-                                <span>Krishi AI Chat</span>
-                            </button>
-                        </>
-                    )}
-                    <button className="dash-nav-item" onClick={() => navigate('/settings')}>
-                        <Settings size={18} />
-                        <span>Settings</span>
-                    </button>
-                </nav>
-
-                <div className="dash-sidebar-footer">
-                    <button className="dash-logout-btn" onClick={handleLogout}>
-                        <LogOut size={18} />
-                        <span>Logout</span>
-                    </button>
-                </div>
-            </aside>
-
-            {/* Main Content */}
-            <main className="dash-main">
-                {/* Header */}
-                <header className="dash-header">
-                    <div>
-                        <h1 className="dash-welcome">{getGreeting()}, {profile.full_name}</h1>
-                        <p className="dash-role">
-                            {profile.account_type.charAt(0).toUpperCase() + profile.account_type.slice(1)}
-                            {isBusiness && businessType ? ` - ${businessType.charAt(0).toUpperCase() + businessType.slice(1)}` : ''}
-                        </p>
-                    </div>
-                    <div className="dash-header-actions">
-                        <ProfileMenu />
-                    </div>
-                </header>
-
-                {/* Stats */}
-                <div className="dash-stats-grid">
-                    <div className="dash-stat-card">
-                        <div className="dash-stat-icon green">
-                            <TrendingUp size={22} />
-                        </div>
-                        <div>
-                            <p className="dash-stat-value">{isBusiness ? 'Seller' : 'Buyer'}</p>
-                            <p className="dash-stat-label">Account Type</p>
-                        </div>
-                    </div>
-                    <div className="dash-stat-card">
-                        <div className="dash-stat-icon blue">
-                            <Users size={22} />
-                        </div>
-                        <div>
-                            <p className="dash-stat-value">Active</p>
-                            <p className="dash-stat-label">Status</p>
-                        </div>
-                    </div>
-                    <div className="dash-stat-card">
-                        <div className="dash-stat-icon orange">
-                            <Package size={22} />
-                        </div>
-                        <div>
-                            <p className="dash-stat-value">{isBusiness ? productCount : orderCount}</p>
-                            <p className="dash-stat-label">{isBusiness ? 'Products Listed' : 'Orders Placed'}</p>
-                        </div>
-                    </div>
-                    {isBusiness && businessType === 'store' && (
-                        <div className="dash-stat-card">
-                            <div className="dash-stat-icon purple">
-                                <Boxes size={22} />
-                            </div>
-                            <div>
-                                <p className="dash-stat-value">{orderCount}</p>
-                                <p className="dash-stat-label">Orders Received</p>
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                {/* Quick Actions */}
-                <h2 className="dash-section-title">Quick Actions</h2>
-                <div className="dash-actions-grid">
-                    {showRentals && (
-                        <div className="dash-action-card" onClick={() => navigate(isBusiness ? '/equipment-lister' : '/renter')}>
-                            <div className="dash-action-icon tractor">
-                                <Tractor size={28} />
-                            </div>
-                            <div className="dash-action-info">
-                                <h3>Tractor Rentals</h3>
-                                <p>{isBusiness ? 'Manage your fleet and bookings' : 'Find tractors near your farm'}</p>
-                            </div>
-                            <ArrowRight size={20} className="dash-action-arrow" />
-                        </div>
-                    )}
-
-                    {showStore && (
-                        <div className="dash-action-card" onClick={() => navigate(isBusiness ? '/store/add' : '/store')}>
-                            <div className="dash-action-icon store">
-                                <Store size={28} />
-                            </div>
-                            <div className="dash-action-info">
-                                <h3>Krishi Store</h3>
-                                <p>{isBusiness ? 'List and sell farm products' : 'Buy seeds, fertilizers & tools'}</p>
-                            </div>
-                            <ArrowRight size={20} className="dash-action-arrow" />
-                        </div>
-                    )}
-
-                    {showIncomingOrders && (
-                        <>
-                            <div className="dash-action-card" onClick={() => navigate('/lister')}>
-                                <div className="dash-action-icon store">
-                                    <ListChecks size={28} />
-                                </div>
-                                <div className="dash-action-info">
-                                    <h3>Listed Products ({productCount})</h3>
-                                    <p>View, edit and manage your listed items</p>
-                                </div>
-                                <ArrowRight size={20} className="dash-action-arrow" />
-                            </div>
-                            <div className="dash-action-card" onClick={() => navigate('/business-orders')}>
-                                <div className="dash-action-icon orders">
-                                    <Boxes size={28} />
-                                </div>
-                                <div className="dash-action-info">
-                                    <h3>Orders Received</h3>
-                                    <p>View and manage orders from farmers</p>
-                                </div>
-                                <ArrowRight size={20} className="dash-action-arrow" />
-                            </div>
-                        </>
-                    )}
-
-                    {isFarmer && (
-                        <>
-                            <div className="dash-action-card" onClick={() => navigate('/my-orders')}>
-                                <div className="dash-action-icon orders">
-                                    <Package size={28} />
-                                </div>
-                                <div className="dash-action-info">
-                                    <h3>My Orders</h3>
-                                    <p>Track and reorder your purchases</p>
-                                </div>
-                                <ArrowRight size={20} className="dash-action-arrow" />
-                            </div>
-
-                            <div className="dash-action-card" onClick={() => navigate('/mcp')}>
-                                <div className="dash-action-icon chat">
-                                    <MessageSquare size={28} />
-                                </div>
-                                <div className="dash-action-info">
-                                    <h3>Krishi AI Chat</h3>
-                                    <p>Get expert farming advice instantly</p>
-                                </div>
-                                <ArrowRight size={20} className="dash-action-arrow" />
-                            </div>
-                        </>
-                    )}
-                </div>
-            </main>
+  const { user } = useSession()
+  const config = dashboards[user.business_type || 'farmer']
+  const drawer = useRef(null)
+  const now = new Date()
+  const hour = now.getHours()
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  const [path, Icon] = config.primary
+  return (
+    <div className="dash-page">
+      <aside className="dash-sidebar">
+        <Sidebar config={config} />
+      </aside>
+      <dialog
+        className="dash-drawer"
+        aria-label="Dashboard navigation"
+        ref={drawer}
+        onClick={(e) => {
+          if (e.target === drawer.current) drawer.current.close()
+        }}
+      >
+        <Sidebar config={config} close={() => drawer.current.close()} />
+      </dialog>
+      <main className="dash-main">
+        <div className="dash-top">
+          <button
+            className="dash-menu"
+            aria-label="Open navigation"
+            onClick={() => drawer.current.showModal()}
+          >
+            <Menu />
+          </button>
+          <h1>Dashboard</h1>
+          <span className="dash-date">
+            <CalendarDays size={17} />
+            {now.toLocaleDateString('en-IN', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
+          </span>
+          <ProfileMenu />
         </div>
-    )
+        <section className="dash-banner">
+          <div className="dash-label">
+            <Wheat size={17} />
+            {config.label} account
+          </div>
+          <h2 className="dash-welcome">
+            {greeting}, <em>{user.full_name.split(' ')[0]}!</em>
+          </h2>
+          <Link to={path}>
+            <Icon size={17} />
+            {config.action}
+            <ArrowRight size={16} />
+          </Link>
+        </section>
+        <Activity key={user.id} config={config} />
+        <section className="dash-actions">
+          <h2>Quick actions</h2>
+          <div className="dash-shortcuts">
+            {config.shortcuts.map(([to, Symbol, label, photo]) => (
+              <Link key={to} to={to}>
+                <div>
+                  <img alt="" src={'/images/' + photo + '.jpg'} />
+                  <span>
+                    <Symbol size={19} />
+                  </span>
+                </div>
+                <strong>
+                  {label}
+                  <ArrowUpRight size={17} />
+                </strong>
+              </Link>
+            ))}
+          </div>
+        </section>
+        <HomeUpdates dashboard />
+      </main>
+    </div>
+  )
 }

@@ -98,6 +98,7 @@ test('wishlist, stock, checkout, seller ownership, cancellation and reorder', as
     await other('products/' + id, 'PATCH', { price: 1 }, 404);
     await buyer('wishlist', 'POST', { product_id: id });
     assert.equal((await buyer('wishlist'))[0].product.title, 'Seeds');
+    assert.equal((await buyer('stats')).wishlist, 1);
     const item = await buyer('cart', 'POST', {
         product_id: id,
         quantity: 1,
@@ -108,6 +109,9 @@ test('wishlist, stock, checkout, seller ownership, cancellation and reorder', as
     await buyer('cart', 'POST', { product_id: id, quantity: 1 }, 409);
     const [order] = await buyer('checkout', 'POST', { total_amount: 1 }, 201);
     assert.equal(order.total_amount, 297.5);
+    assert.deepEqual(await buyer('stats'), { orders: 1, wishlist: 0, cart: 0, bookings: 0 });
+    assert.deepEqual(await seller('stats'), { products: 1, orders: 1, pending: 1 });
+    assert.equal((await other('stats')).orders, 0);
     assert.equal((await buyer('orders'))[0].items[0].quantity, 2);
     assert.equal((await buyer('cart')).length, 0);
     assert.equal((await seller('sales'))[0].order.id, order.id);
@@ -172,6 +176,9 @@ test('nearby equipment, exclusive booking, schedule privacy', async () => {
     assert.deepEqual(results.sort(), [201, 409]);
     assert.equal((await owner('bookings?mine=true'))[0].total_cost, 500);
     assert.equal((await other('bookings'))[0].renter_id, undefined);
+    assert.deepEqual(await owner('stats'), { equipment: 1, bookings: 1, upcoming: 1 });
+    assert.equal((await renter('stats')).bookings, 1);
+    assert.equal((await other('stats')).bookings, 0);
     await owner('equipment/' + id, 'DELETE', undefined, 409);
 });
 test('crop listings, competing sales and server-side values', async () => {

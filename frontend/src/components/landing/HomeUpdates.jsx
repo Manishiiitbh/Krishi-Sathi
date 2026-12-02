@@ -242,7 +242,7 @@ function CommunityPreview() {
   )
 }
 
-export default function HomeUpdates() {
+export default function HomeUpdates({ dashboard = false }) {
   const { place, choose, locating, unavailable } = useSiteLocation()
   const key = JSON.stringify(place)
   return (
@@ -251,7 +251,13 @@ export default function HomeUpdates() {
         <h2>Farm updates</h2>
         <LocationPicker place={place} onChange={choose} locating={locating} unavailable={unavailable} />
       </div>
-      <div aria-label="Farm updates" role="region" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div
+        aria-label="Farm updates"
+        role="region"
+        className={
+          dashboard ? 'dash-updates-grid' : 'grid grid-cols-1 gap-4 md:grid-cols-3'
+        }
+      >
         {place ? (
           <Weather key={'weather' + key} place={place} />
         ) : (
@@ -264,7 +270,7 @@ export default function HomeUpdates() {
           </Card>
         )}
         <Markets key={'markets' + key} place={place} />
-        <CommunityPreview />
+        {!dashboard && <CommunityPreview />}
       </div>
     </div>
   )

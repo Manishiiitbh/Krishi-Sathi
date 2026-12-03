@@ -30,7 +30,7 @@
   outline-offset: 3px;
 }
 .ag-advisor button,
-.ag-controls label,
+.ag-advisor .ag-controls label,
 .ag-bar,
 .ag-title,
 .ag-controls,
@@ -65,6 +65,27 @@
 .ag-controls {
   font-weight: 550;
   font-size: 13px;
+  flex-wrap: wrap;
+}
+.ag-advisor .ag-controls label {
+  margin: 0;
+  font: inherit;
+  color: var(--ink);
+}
+.ag-advisor .ag-controls label:focus-within {
+  outline: 3px solid #83be9c;
+  outline-offset: 2px;
+}
+.ag-advisor .ag-controls label select {
+  width: auto;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  font: inherit;
+  color: inherit;
 }
 .ag-controls label,
 .ag-controls button {

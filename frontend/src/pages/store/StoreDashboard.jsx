@@ -47,7 +47,6 @@ const dashboards = {
     label: 'Farmer',
     groups: [
       ['Marketplace', [shop, rent, sell]],
-      ['Shopping', [orders, cart, saved]],
       ['Farm tools', [advice, chat, schemes]],
     ],
     primary: advice,

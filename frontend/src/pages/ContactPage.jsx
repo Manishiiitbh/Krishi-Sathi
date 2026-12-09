@@ -24,7 +24,7 @@ const faqs = [
   ],
   [
     'How do I sell my produce?',
-    'Choose Sell crops, then sign in to the crop portal as a farmer to list your produce.',
+    'Sign in to Krishi Sathi as a farmer, open Sell crops on your dashboard and choose a merchant offer.',
   ],
   [
     'Where do I apply for a scheme?',

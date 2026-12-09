@@ -20,7 +20,7 @@ const services = [
     title: 'Sell your harvest',
     text: 'Compare offers from crop buyers.',
     icon: Wheat,
-    url: '/crop-portal',
+    url: '/store-dashboard/sell-crops',
     image: 'hero-vegetables',
   },
   {

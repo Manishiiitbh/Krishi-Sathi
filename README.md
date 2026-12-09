@@ -29,7 +29,7 @@ npm run dev
 Open [the store login](http://localhost:5173/store-login) or [the crop portal](http://localhost:5173/crop-portal). Check [API health](http://localhost:5001/api/v1/health) for a database ping. Use the same hostname for the API and frontend so the browser sends the session cookie.
 
 - Sign up as a store business to add products, or a rentals business to list equipment. Use a farmer account to shop or rent.
-- The crop portal has separate accounts. A buyer posts a crop requirement and a farmer records a sale against it.
+- Merchants use Buy crops to post purchase requirements with a separate merchant account. Farmers use Sell crops in their Krishi Sathi dashboard. Legacy crop farmer records remain under their original IDs and are never merged by email.
 - A fresh database has no users, orders or products. Existing accounts and historical records require a separate data import. No remote database is modified.
 - The bundled 2024–25 MSP values seed the MongoDB rates collection once. Each rate is in rupees per kg. Listings retain their rate at creation. Update the rates and season before relying on them for current prices.
 
@@ -52,7 +52,8 @@ Routes below are relative to `/api/v1`. JSON requests use `Content-Type: applica
 | /store | GET/POST/DELETE /cart, PATCH/DELETE /cart/:id, GET/POST /wishlist, DELETE /wishlist/:productId |
 | /store | POST /checkout, GET /orders, POST /orders/:id/reorder, GET /sales, PATCH /sales/:id |
 | /store | GET/POST /equipment, DELETE /equipment/:id, GET/POST /bookings |
-| /crop | GET /rates, GET/POST /listings, GET/POST /transactions |
+| /crop (merchants) | GET /rates, GET/POST /listings, GET /transactions |
+| /store/crops (farmers) | GET /rates, GET /listings, GET/POST /transactions |
 | Public | GET /home/locations, /home/weather, /home/markets, /health, POST /contact, /chat, /advice, /msp-rate |
 
 Booking times must be ISO timestamps with a timezone. Checkout reads the signed-in buyer's cart, groups products by seller, and charges ₹99 shipping once on carts below ₹5,000. Orders record purchases without processing payments.

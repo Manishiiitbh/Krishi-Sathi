@@ -3,6 +3,14 @@ import { z } from 'zod';
 import { atomic, record, required } from '../database.js';
 import { allow } from './auth.js';
 const router = Router();
+router.use((req, res, next) => {
+    required(
+        req.user.portal === 'crop' || req.user.account_type === 'farmer',
+        'A farmer account is required to sell crops',
+        403
+    );
+    next();
+});
 const weight = z.number().positive().max(1000000).multipleOf(0.001);
 router.get('/rates', async (req, res) =>
     res.json(await req.db.collection('rates').find().sort({ id: 1 }).toArray())
@@ -55,7 +63,12 @@ router.get('/transactions', async (req, res) => {
             .toArray()
     );
 });
-router.post('/transactions', allow('farmer'), async (req, res) => {
+router.post('/transactions', async (req, res) => {
+    required(
+        req.user.account_type === 'farmer',
+        'Only farmers can sell crops',
+        403
+    );
     const { listing_id, sold_weight_kg } = z
         .object({ listing_id: z.string().uuid(), sold_weight_kg: weight })
         .parse(req.body);

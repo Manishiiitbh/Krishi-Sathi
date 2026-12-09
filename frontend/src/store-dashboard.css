@@ -449,3 +449,39 @@ body:has(.dash-drawer[open]) {
     transition: none;
   }
 }
+
+.dash-main .crop-portal-scope {
+  min-height: 0;
+  background: transparent;
+  --color-primary: var(--field);
+  --color-text: var(--deep);
+}
+@media (max-width: 480px) {
+  .dash-main .crop-portal-scope .grid-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .dash-main .grid-stats .card {
+    padding: 12px;
+    overflow-wrap: anywhere;
+  }
+  .dash-main .grid-stats .stat-value {
+    font-size: 18px;
+  }
+  .dash-main .crop-portal-scope .dashboard-tab {
+    padding: 10px;
+  }
+}
+.dash-main .crop-portal-scope .btn {
+  width: auto;
+}
+.dash-main .crop-portal-scope .listing-sell-form input {
+  min-width: 0;
+}
+.dash-main .crop-portal-scope .alert {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.dash-main .crop-portal-scope .alert > div:nth-child(2) {
+  min-width: min(185px, 100%);
+}

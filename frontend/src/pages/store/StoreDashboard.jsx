@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -29,7 +29,7 @@ import { store } from '@/lib/api'
 
 const shop = ['/store', Store, 'Krishi Store', 'wheat-seeds']
 const rent = ['/renter', Tractor, 'Rent equipment', 'modern-tractor']
-const sell = ['/crop-portal', Wheat, 'Sell crops', 'hero-vegetables']
+const sell = ['/store-dashboard/sell-crops', Wheat, 'Sell crops', 'hero-vegetables']
 const chat = ['/mcp', MessageSquare, 'Krishi AI Chat', 'hero-farmer']
 const advice = ['/advisor', Sparkles, 'AI advisory']
 const orders = ['/my-orders', Package, 'My orders']
@@ -101,18 +101,18 @@ function Sidebar({ config, close }) {
         )}
       </div>
       <nav aria-label="Dashboard navigation" onClick={close}>
-        <Link aria-current="page" to="/store-dashboard">
+        <NavLink end to="/store-dashboard">
           <LayoutDashboard />
           Dashboard
-        </Link>
+        </NavLink>
         {config.groups.map(([name, links]) => (
           <div key={name}>
             <p>{name}</p>
             {links.map(([path, Icon, label]) => (
-              <Link to={path} key={path}>
+              <NavLink to={path} key={path}>
                 <Icon />
                 {label}
-              </Link>
+              </NavLink>
             ))}
           </div>
         ))}
@@ -167,7 +167,7 @@ function Activity({ config }) {
   )
 }
 
-export default function Dashboard() {
+export default function Dashboard({ title = 'Dashboard', children }) {
   const { user } = useSession()
   const config = dashboards[user.business_type || 'farmer']
   const drawer = useRef(null)
@@ -199,7 +199,7 @@ export default function Dashboard() {
           >
             <Menu />
           </button>
-          <h1>Dashboard</h1>
+          <h1>{title}</h1>
           <span className="dash-date">
             <CalendarDays size={17} />
             {now.toLocaleDateString('en-IN', {
@@ -211,41 +211,45 @@ export default function Dashboard() {
           </span>
           <ProfileMenu />
         </div>
-        <section className="dash-banner">
-          <div className="dash-label">
-            <Wheat size={17} />
-            {config.label} account
-          </div>
-          <h2 className="dash-welcome">
-            {greeting}, <em>{user.full_name.split(' ')[0]}!</em>
-          </h2>
-          <Link to={path}>
-            <Icon size={17} />
-            {config.action}
-            <ArrowRight size={16} />
-          </Link>
-        </section>
-        <Activity key={user.id} config={config} />
-        <section className="dash-actions">
-          <h2>Quick actions</h2>
-          <div className="dash-shortcuts">
-            {config.shortcuts.map(([to, Symbol, label, photo]) => (
-              <Link key={to} to={to}>
-                <div>
-                  <img alt="" src={'/images/' + photo + '.jpg'} />
-                  <span>
-                    <Symbol size={19} />
-                  </span>
-                </div>
-                <strong>
-                  {label}
-                  <ArrowUpRight size={17} />
-                </strong>
+        {children ?? (
+          <>
+            <section className="dash-banner">
+              <div className="dash-label">
+                <Wheat size={17} />
+                {config.label} account
+              </div>
+              <h2 className="dash-welcome">
+                {greeting}, <em>{user.full_name.split(' ')[0]}!</em>
+              </h2>
+              <Link to={path}>
+                <Icon size={17} />
+                {config.action}
+                <ArrowRight size={16} />
               </Link>
-            ))}
-          </div>
-        </section>
-        <HomeUpdates dashboard />
+            </section>
+            <Activity key={user.id} config={config} />
+            <section className="dash-actions">
+              <h2>Quick actions</h2>
+              <div className="dash-shortcuts">
+                {config.shortcuts.map(([to, Symbol, label, photo]) => (
+                  <Link key={to} to={to}>
+                    <div>
+                      <img alt="" src={'/images/' + photo + '.jpg'} />
+                      <span>
+                        <Symbol size={19} />
+                      </span>
+                    </div>
+                    <strong>
+                      {label}
+                      <ArrowUpRight size={17} />
+                    </strong>
+                  </Link>
+                ))}
+              </div>
+            </section>
+            <HomeUpdates dashboard />
+          </>
+        )}
       </main>
     </div>
   )

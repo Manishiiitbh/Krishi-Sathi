@@ -1,5 +1,5 @@
 import { SiteLayout } from './components/SiteLayout'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 
 // ─── CSS Scope Wrappers ───
 // These prevent Dashboard/Crop Portal vanilla CSS from leaking into Tailwind pages
@@ -108,8 +108,15 @@ export default function App() {
       <Route element={<ProtectedRoute cropRole="store_owner" />}>
         <Route path="/crop-portal/store" element={withCropScope(CropStoreDashboard)} />
       </Route>
-      <Route element={<ProtectedRoute cropRole="farmer" />}>
-        <Route path="/crop-portal/farmer" element={withCropScope(CropFarmerDashboard)} />
+      <Route path="/crop-portal/farmer" element={<Navigate to="/store-dashboard/sell-crops" replace />} />
+      <Route element={<ProtectedRoute allowedRoles={['farmer']} />}>
+        <Route path="/store-dashboard/sell-crops" element={
+          <StoreScope>
+            <StoreDashboard title="Sell crops">
+              <CropPortalScope><CropFarmerDashboard /></CropPortalScope>
+            </StoreDashboard>
+          </StoreScope>
+        } />
       </Route>
 
       {/* ══════════════════════════════════════════════

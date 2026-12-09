@@ -32,15 +32,28 @@ function Field({ label, name, icon: Icon, children, ...props }) {
 
 export default function AccountForm(props) {
   const { user, updateUser } = useSession()
+  const { state } = useLocation()
   const [params] = useSearchParams()
   const signup = params.get('tab') === 'signup'
-  if (!props.crop && user) return <Navigate to="/store-dashboard" replace />
-  return <Account updateUser={updateUser} key={signup ? 'signup' : 'signin'} signup={signup} {...props} />
+  const destination = (account) =>
+    !props.crop && state?.from === '/store-dashboard/sell-crops' && account.account_type === 'farmer'
+      ? state.from
+      : props.destination(account)
+  if (!props.crop && user) return <Navigate to={destination(user)} replace />
+  return (
+    <Account
+      updateUser={updateUser}
+      key={signup ? 'signup' : 'signin'}
+      signup={signup}
+      {...props}
+      destination={destination}
+    />
+  )
 }
 
 function Account({ updateUser, crop, signup, api, destination }) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
   const [role, setRole] = useState('farmer')
   const [visible, setVisible] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -54,7 +67,7 @@ function Account({ updateUser, crop, signup, api, destination }) {
   }, [])
   const roles = [
     ['farmer', 'Farmer', Sprout],
-    crop ? ['store_owner', 'Buyer / wholesaler', Store] : ['business', 'Business', Store],
+    ['business', 'Business', Store],
   ]
   async function submit(event) {
     event.preventDefault()
@@ -91,13 +104,13 @@ function Account({ updateUser, crop, signup, api, destination }) {
             <img src={crop ? '/images/harvester.jpg' : '/images/hero-farmer.jpg'} alt="" />
             <div>
               <p>
-                {crop ? 'Your harvest.' : 'Smarter farming.'}
+                {crop ? 'Buy direct.' : 'Smarter farming.'}
                 <br />
-                <em>{crop ? 'Your market.' : 'Better harvests.'}</em>
+                <em>{crop ? 'Source locally.' : 'Better harvests.'}</em>
               </p>
               <span>
                 {crop
-                  ? 'List your produce, compare offers and connect directly with buyers.'
+                  ? 'Post your crop requirements, set a price and track purchases from farmers.'
                   : 'Check mandi prices, book equipment and get advice for your crops.'}
               </span>
             </div>
@@ -105,20 +118,20 @@ function Account({ updateUser, crop, signup, api, destination }) {
           <section className="ks-account-body">
             <div className="ks-account-label">
               <Wheat size={18} />
-              {crop ? 'Sell crops' : 'Krishi Sathi'}
+              {crop ? 'Merchant portal' : 'Krishi Sathi'}
             </div>
             <h1>{signup ? 'Create your account' : 'Welcome back'}</h1>
             <p>
               {crop
                 ? signup
-                  ? 'Join the crop marketplace as a farmer or buyer.'
-                  : 'Sign in with your separate Sell crops account.'
+                  ? 'Create a merchant account to buy crops directly from farmers.'
+                  : 'Sign in to manage your crop offers and purchases.'
                 : signup
                   ? 'Choose how you’ll use Krishi Sathi.'
                   : 'Sign in to open your farming dashboard.'}
             </p>
             <form onSubmit={submit} aria-busy={loading}>
-              {signup && (
+              {signup && !crop && (
                 <fieldset>
                   <legend>Account type</legend>
                   <div className="ks-role-options">
@@ -126,7 +139,7 @@ function Account({ updateUser, crop, signup, api, destination }) {
                       <label key={id}>
                         <input
                           type="radio"
-                          name={crop ? 'role' : 'account_type'}
+                          name="account_type"
                           value={id}
                           checked={role === id}
                           onChange={() => setRole(id)}
@@ -205,10 +218,15 @@ function Account({ updateUser, crop, signup, api, destination }) {
             </form>
             <p className="ks-switch">
               {signup ? 'Already have an account?' : 'Don’t have an account?'}{' '}
-              <Link replace to={signup ? pathname : pathname + '?tab=signup'}>
+              <Link replace state={state} to={signup ? pathname : pathname + '?tab=signup'}>
                 {signup ? 'Sign in' : 'Sign up'}
               </Link>
             </p>
+            {crop && (
+              <p className="ks-switch">
+                Selling your harvest? <Link to="/store-dashboard/sell-crops">Open farmer dashboard</Link>
+              </p>
+            )}
           </section>
         </div>
       </div>

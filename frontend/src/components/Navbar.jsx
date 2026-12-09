@@ -10,7 +10,7 @@ const links = [
   ['Services', '/services'],
   ['Schemes', '/schemes'],
   ['AI Advisory', '/advisory'],
-  ['Sell crops', '/crop-portal'],
+  ['Buy crops', '/crop-portal'],
   ['About', '/about'],
   ['Contact', '/contact'],
 ]

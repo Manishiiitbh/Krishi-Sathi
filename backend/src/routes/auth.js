@@ -100,7 +100,10 @@ export function auth(portal) {
         let profile;
         if (portal === 'crop') {
             profile = {
-                role: z.enum(['farmer', 'store_owner']).parse(req.body.role),
+                role: z
+                    .literal('store_owner')
+                    .default('store_owner')
+                    .parse(req.body.role),
             };
         } else {
             profile = storeProfile.parse(req.body);
@@ -132,6 +135,12 @@ export function auth(portal) {
             'Invalid email or password',
             401
         );
+        if (portal === 'crop')
+            required(
+                account.role === 'store_owner',
+                'Use your Krishi Sathi farmer account to sell crops.',
+                403
+            );
         const { _id, salt, hash, ...user } = account;
         await issue(req, res, user);
     });
@@ -154,7 +163,11 @@ export function auth(portal) {
             await req.db
                 .collection('users')
                 .findOne(
-                    { id: session.user_id, portal },
+                    {
+                        id: session.user_id,
+                        portal,
+                        ...(portal === 'crop' && { role: 'store_owner' }),
+                    },
                     { projection: { _id: 0, salt: 0, hash: 0 } }
                 ),
             'Please log in',

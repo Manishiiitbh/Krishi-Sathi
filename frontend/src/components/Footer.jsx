@@ -8,7 +8,7 @@ const groups = [
     links: [
       ['Farm store', '/store'],
       ['Equipment rentals', '/renter'],
-      ['Sell crops', '/crop-portal'],
+      ['Buy crops', '/crop-portal'],
       ['AI advisory', '/advisory'],
     ],
   },

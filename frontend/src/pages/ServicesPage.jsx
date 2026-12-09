@@ -32,9 +32,9 @@ const services = [
     'selling',
     Wheat,
     'Sell your harvest',
-    'List your produce and compare offers from buyers.',
+    'Compare merchant offers and sell your harvest from your farmer dashboard.',
     'hero-vegetables',
-    '/crop-portal',
+    '/store-dashboard/sell-crops',
   ],
 ]
 const tools = [

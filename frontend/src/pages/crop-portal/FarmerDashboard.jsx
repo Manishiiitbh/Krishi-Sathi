@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { cropApi } from '@/lib/api'
+import { store } from '@/lib/api'
 import {
   TrendingUp, TrendingDown, Loader2, ShoppingBag, History,
   IndianRupee, Weight, BarChart3, ArrowUpRight, ArrowDownRight, Scale
@@ -12,6 +12,7 @@ export default function FarmerDashboard() {
   const [sellingId, setSellingId] = useState(null);
   const [plResult, setPlResult] = useState(null);
   const [activeTab, setActiveTab] = useState('market');
+  const [loadError, setLoadError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({ totalEarnings: 0, totalWeight: 0, avgProfitPct: 0, totalSales: 0 });
 
@@ -20,18 +21,21 @@ export default function FarmerDashboard() {
   }, []);
 
   const loadAll = async () => {
+    setLoadError(null);
     setLoading(true);
     await Promise.all([fetchListings(), fetchHistory()]);
     setLoading(false);
   };
 
   const fetchListings = async () => {
-    const { data } = await cropApi('listings');
+    const { data, error } = await store('crops/listings');
+    if (error) setLoadError(error.message);
     if (data) setListings(data);
   };
 
   const fetchHistory = async () => {
-    const { data } = await cropApi('transactions');
+    const { data, error } = await store('crops/transactions');
+    if (error) setLoadError(error.message);
     if (data) {
       setHistory(data);
       const totalEarnings = data.reduce((sum, r) => sum + (r.total_earnings || 0), 0);
@@ -50,7 +54,7 @@ export default function FarmerDashboard() {
     }
 
     setSellingId(listing.id);
-    const { data, error: txError } = await cropApi('transactions', 'POST', {
+    const { data, error: txError } = await store('crops/transactions', 'POST', {
       listing_id: listing.id, sold_weight_kg: weightToSell
     });
     if (txError) {
@@ -82,18 +86,11 @@ export default function FarmerDashboard() {
     );
   }
 
+  if (loadError) return <div role="alert">{loadError} <button className="btn btn-secondary" onClick={loadAll}>Retry</button></div>;
+
   return (
-    <div className="container animate-fadeIn" style={{ paddingTop: '32px', paddingBottom: '48px' }}>
-      {/* Page Header */}
-      <div className="page-header">
-        <button type="button" className="btn btn-secondary" onClick={async () => {
-          const { error } = await cropApi('logout', 'POST');
-          if (error) return alert(error.message);
-          window.location.assign('/crop-portal');
-        }}>Sign out</button>
-        <h1 className="page-title">Farmer Dashboard</h1>
-        <p className="page-subtitle">Browse buyer demands, sell your produce, and track earnings vs MSP</p>
-      </div>
+    <div className="animate-fadeIn">
+      <p className="page-subtitle" style={{ marginBottom: 20 }}>Compare merchant offers with MSP, sell your harvest and track your earnings.</p>
 
       {/* Stats */}
       <div className="grid-stats">
@@ -167,7 +164,7 @@ export default function FarmerDashboard() {
           onClick={() => setActiveTab('market')}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <ShoppingBag size={15} /> Market Demands
+            <ShoppingBag size={15} /> Offers
           </span>
         </button>
         <button
@@ -175,17 +172,17 @@ export default function FarmerDashboard() {
           onClick={() => setActiveTab('history')}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <History size={15} /> Sales History
+            <History size={15} /> Sales history
           </span>
         </button>
       </div>
 
-      {/* Market Demands Tab */}
+      {/* Offers Tab */}
       {activeTab === 'market' && (
         <div className="section">
           <div className="section-header">
-            <h2 className="section-title">Available Buyer Demands</h2>
-            <span className="section-count">{listings.length} active listings</span>
+            <h2 className="section-title">Merchant offers</h2>
+            <span className="section-count">{listings.length} active {listings.length === 1 ? 'listing' : 'listings'}</span>
           </div>
 
           {listings.length > 0 ? (
@@ -251,6 +248,8 @@ export default function FarmerDashboard() {
                       <input
                         type="number"
                         className="input"
+                        aria-label={`Weight of ${listing.msp_rates.crop_name} to sell in kg`}
+                        step="0.001"
                         placeholder={`Max ${listing.required_weight_kg} kg`}
                         value={sellWeight[listing.id] || ''}
                         onChange={(e) => setSellWeight(prev => ({ ...prev, [listing.id]: e.target.value }))}
@@ -283,12 +282,12 @@ export default function FarmerDashboard() {
         </div>
       )}
 
-      {/* Sales History Tab */}
+      {/* Sales history Tab */}
       {activeTab === 'history' && (
         <div className="section">
           <div className="section-header">
             <h2 className="section-title">Your Sales & P/L History</h2>
-            <span className="section-count">{history.length} transactions</span>
+            <span className="section-count">{history.length} {history.length === 1 ? 'transaction' : 'transactions'}</span>
           </div>
 
           {history.length > 0 ? (

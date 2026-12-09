@@ -37,6 +37,7 @@ app.get('/api/v1/health', async (req, res) => {
     res.json({ ok: true });
 });
 app.use('/api/v1/store', auth('store'), store, rentals);
+app.use('/api/v1/store/crops', crop);
 app.use('/api/v1/crop', auth('crop'), crop);
 app.use('/api', rateLimit({ windowMs: 60000, limit: 40 }));
 app.use('/api/v1/home', home);

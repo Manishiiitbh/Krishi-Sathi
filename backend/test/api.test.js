@@ -182,22 +182,26 @@ test('nearby equipment, exclusive booking, schedule privacy', async () => {
     await owner('equipment/' + id, 'DELETE', undefined, 409);
 });
 test('crop listings, competing sales and server-side values', async () => {
-    const buyer = client('crop/'),
-        farmer = client('crop/');
+    const buyer = client('crop/');
+    const farmer = await account('farmer');
+    const business = await account('supplies', 'store');
+    await business('crops/listings', 'GET', undefined, 403);
+    await client()('crops/listings', 'GET', undefined, 401);
     await buyer(
         'register',
         'POST',
         { ...credentials, role: 'store_owner' },
         201
     );
-    await farmer(
+    await client('crop/')(
         'register',
         'POST',
         { ...credentials, email: 'farmer@test.com', role: 'farmer' },
-        201
+        400
     );
+    await buyer('transactions', 'POST', {}, 403);
     const rate = (await buyer('rates')).find((r) => r.crop_name === 'Wheat');
-    await farmer('listings', 'POST', {}, 403);
+    await farmer('crops/listings', 'POST', {}, 403);
     const { id } = await buyer(
         'listings',
         'POST',
@@ -207,7 +211,7 @@ test('crop listings, competing sales and server-side values', async () => {
     const results = await Promise.all(
         [1, 2].map(() =>
             farmer(
-                'transactions',
+                'crops/transactions',
                 'POST',
                 { listing_id: id, sold_weight_kg: 7, total_earnings: 1 },
                 null
@@ -215,9 +219,13 @@ test('crop listings, competing sales and server-side values', async () => {
         )
     );
     assert.deepEqual(results.sort(), [201, 409]);
-    assert.equal((await farmer('listings'))[0].required_weight_kg, 3);
-    assert.equal((await buyer('transactions'))[0].total_earnings, 210);
-    assert.equal((await farmer('transactions'))[0].msp_value, 159.25);
+    assert.equal((await farmer('crops/listings'))[0].required_weight_kg, 3);
+    const [sale] = await buyer('transactions');
+    assert.equal(sale.total_earnings, 210);
+    assert.equal(sale.farmer_id, (await farmer('me')).id);
+    const other = await account('otherfarmer');
+    assert.deepEqual(await other('crops/transactions'), []);
+    assert.equal((await farmer('crops/transactions'))[0].msp_value, 159.25);
 });
 test('health, contact, MSP and unconfigured providers', async () => {
     const api = client('');

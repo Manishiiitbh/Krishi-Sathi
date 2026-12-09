@@ -102,7 +102,7 @@ export default function StoreDashboard() {
           if (error) return alert(error.message);
           window.location.assign('/crop-portal');
         }}>Sign out</button>
-        <h1 className="page-title">Buyer Dashboard</h1>
+        <h1 className="page-title">Merchant dashboard</h1>
         <p className="page-subtitle">Manage your crop requirements and track purchases from farmers</p>
       </div>
 

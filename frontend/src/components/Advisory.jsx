@@ -127,7 +127,7 @@ function FieldPanel({ field, draft, setDraft, onChange, weather, attempted, busy
   )
 }
 
-export default function Advisory() {
+export default function Advisory({ dashboard = false }) {
   const { place, locating, unavailable } = useSiteLocation()
   const [farm, setFarm] = useState(null)
   const [editingLocation, setEditingLocation] = useState(false)
@@ -354,7 +354,7 @@ export default function Advisory() {
   return (
     <div className="ag-advisor">
       <header className="ag-title">
-        <h1>AI Advisory</h1>
+        {dashboard ? <p>Ask about your crops, soil and local weather.</p> : <h1>AI Advisory</h1>}
         <div className="ag-controls">
           <label>
             <Languages />

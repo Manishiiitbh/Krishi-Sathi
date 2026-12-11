@@ -62,6 +62,14 @@ import EquipmentLister from './pages/store/EquipmentLister'
 import BusinessOrders from './pages/store/BusinessOrders'
 import ProtectedRoute from './pages/store/Protected'
 
+function inDashboard(title, content) {
+  return (
+    <StoreScope>
+      <StoreDashboard title={title}>{content}</StoreDashboard>
+    </StoreScope>
+  )
+}
+
 export default function App() {
   return (
     <Routes>
@@ -110,13 +118,7 @@ export default function App() {
       </Route>
       <Route path="/crop-portal/farmer" element={<Navigate to="/store-dashboard/sell-crops" replace />} />
       <Route element={<ProtectedRoute allowedRoles={['farmer']} />}>
-        <Route path="/store-dashboard/sell-crops" element={
-          <StoreScope>
-            <StoreDashboard title="Sell crops">
-              <CropPortalScope><CropFarmerDashboard /></CropPortalScope>
-            </StoreDashboard>
-          </StoreScope>
-        } />
+        <Route path="/store-dashboard/sell-crops" element={inDashboard('Sell crops', withCropScope(CropFarmerDashboard))} />
       </Route>
 
       {/* ══════════════════════════════════════════════
@@ -126,14 +128,15 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/store-dashboard" element={withStoreScope(StoreDashboard)} />
-        <Route path="/store" element={withStoreScope(StoreHome)} />
-        <Route path="/store/product/:id" element={withStoreScope(ProductDetail)} />
-        <Route path="/cart" element={withStoreScope(Cart)} />
-        <Route path="/wishlist" element={withStoreScope(Wishlist)} />
-        <Route path="/renter" element={withStoreScope(Renter)} />
-        <Route path="/mcp" element={withStoreScope(KrishiChat)} />
-        <Route path="/advisor" element={withStoreScope(Advisor)} />
-        <Route path="/my-orders" element={withStoreScope(MyOrders)} />
+        <Route path="/store" element={inDashboard('Krishi Store', <StoreHome />)} />
+        <Route path="/store/product/:id" element={inDashboard('Krishi Store', <ProductDetail />)} />
+        <Route path="/cart" element={inDashboard('Krishi Store', <Cart />)} />
+        <Route path="/wishlist" element={inDashboard('Krishi Store', <Wishlist />)} />
+        <Route path="/renter" element={inDashboard('Rent equipment', <Renter />)} />
+        <Route path="/mcp" element={inDashboard('Krishi AI Chat', <KrishiChat />)} />
+        <Route path="/advisor" element={inDashboard('AI Advisory', <Advisor />)} />
+        <Route path="/store-dashboard/schemes" element={inDashboard('Schemes', <SchemesPage dashboard />)} />
+        <Route path="/my-orders" element={inDashboard('Krishi Store', <MyOrders />)} />
       </Route>
 
       {/* ══════════════════════════════════════════════

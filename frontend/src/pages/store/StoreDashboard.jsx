@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -25,6 +25,7 @@ import {
 import { ProfileMenu } from '@/components/ProfileMenu'
 import { useSession } from '@/components/Session'
 import HomeUpdates from '@/components/landing/HomeUpdates'
+import { SchemePreview } from '../SchemesPage'
 import { store } from '@/lib/api'
 
 const shop = ['/store', Store, 'Krishi Store', 'wheat-seeds']
@@ -35,7 +36,7 @@ const advice = ['/advisor', Sparkles, 'AI advisory']
 const orders = ['/my-orders', Package, 'My orders']
 const cart = ['/cart', ShoppingCart, 'Cart']
 const saved = ['/wishlist', Heart, 'Wishlist']
-const schemes = ['/schemes', Landmark, 'Schemes', 'farmer-3']
+const schemes = ['/store-dashboard/schemes', Landmark, 'Schemes', 'farmer-3']
 const add = ['/store/add', PackagePlus, 'Add product', 'wheat-seeds']
 const listings = ['/lister', ClipboardList, 'Listed products', 'farm-tools']
 const sales = ['/business-orders', Package, 'Orders received', 'hero-vegetables']
@@ -47,7 +48,8 @@ const dashboards = {
     label: 'Farmer',
     groups: [
       ['Marketplace', [shop, rent, sell]],
-      ['Farm tools', [advice, chat, schemes]],
+      ['Farm tools', [advice, chat]],
+      ['Government support', [schemes]],
     ],
     primary: advice,
     action: 'Ask Krishi AI',
@@ -87,6 +89,8 @@ const dashboards = {
 
 function Sidebar({ config, close }) {
   const { logout } = useSession()
+  const { pathname } = useLocation()
+  const shopping = [orders, cart, saved].some(([path]) => pathname === path)
   return (
     <div className="dash-rail">
       <div className="dash-logo">
@@ -109,7 +113,7 @@ function Sidebar({ config, close }) {
           <div key={name}>
             <p>{name}</p>
             {links.map(([path, Icon, label]) => (
-              <NavLink to={path} key={path}>
+              <NavLink to={path} key={path} className={path === shop[0] && shopping ? 'dash-store-active' : undefined}>
                 <Icon />
                 {label}
               </NavLink>
@@ -248,6 +252,7 @@ export default function Dashboard({ title = 'Dashboard', children }) {
               </div>
             </section>
             <HomeUpdates dashboard />
+            {user.account_type === 'farmer' && <SchemePreview />}
           </>
         )}
       </main>

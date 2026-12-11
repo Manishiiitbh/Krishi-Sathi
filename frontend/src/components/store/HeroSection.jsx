@@ -14,9 +14,9 @@ export default function HeroSection() {
                     <div className="hero-banner">
                         <div className="hero-banner-content">
                             <span className="hero-badge">New Arrivals</span>
-                            <h1 className="hero-title">
+                            <h2 className="hero-title">
                                 The new way<br />to buy farm supplies
-                            </h1>
+                            </h2>
                             <button className="hero-cta" onClick={handleDiscover}>
                                 Discover now
                             </button>

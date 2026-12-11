@@ -131,7 +131,7 @@ export default function StoreHome() {
                 products={products}
             />
 
-            <main className="store-main">
+            <div className="store-main">
                 <HeroSection />
 
                 <section className="store-features">
@@ -188,7 +188,7 @@ export default function StoreHome() {
                     onAddToCart={addToCart}
                     onToggleWishlist={toggleWishlist}
                 />
-            </main>
+            </div>
 
             <CartSidebar
                 isOpen={cartOpen}

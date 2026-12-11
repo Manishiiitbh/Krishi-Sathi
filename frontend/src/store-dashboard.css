@@ -82,7 +82,8 @@
 .dash-account :is(a, button):hover {
   background: #ffffff12;
 }
-.dash-rail nav a[aria-current] {
+.dash-rail nav a[aria-current],
+.dash-rail nav a.dash-store-active {
   background: var(--lime);
   color: #0b3021;
   font-weight: 750;
@@ -484,4 +485,118 @@ body:has(.dash-drawer[open]) {
 }
 .dash-main .crop-portal-scope .alert > div:nth-child(2) {
   min-width: min(185px, 100%);
+}
+
+/* Marketplace pages share the dashboard gutters and navigation. */
+.store-scope .dash-main :is(.store-page, .ks-page, .ks-dashboard, .cart-page, .wishlist-page, .orders-page, .pd-page) {
+  background: transparent;
+  min-height: 0;
+  padding: 0;
+}
+.store-scope .dash-main :is(.ks-dashboard-content, .cart-page-container, .wishlist-container, .orders-container, .pd-container) {
+  padding: 0;
+  max-width: none;
+}
+.dash-main .store-page .store-container {
+  max-width: none;
+  padding-inline: 0;
+}
+.dash-main .store-page .store-header {
+  border-radius: 16px;
+  z-index: 30;
+  padding-inline: 16px;
+}
+.dash-main .store-page :is(.header-search, .search-input) {
+  min-width: 0;
+}
+.dash-main .ks-map-container {
+  isolation: isolate;
+}
+.dash-main .ks-dashboard-content .ks-tab-bar {
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .dash-main .ks-dashboard-content :is(.ks-farm-prompt, .ks-farm-set-badge) {
+    flex-wrap: wrap;
+  }
+  .dash-main .ks-dashboard-content .ks-filter-chips {
+    flex-wrap: wrap;
+  }
+  .dash-main .ks-dashboard-content .ks-search-input {
+    min-width: 0;
+  }
+  .dash-main .ks-dashboard-content .ks-tab-item {
+    padding: 9px 10px;
+  }
+  .dash-main .ks-dashboard-content .ks-farm-prompt button {
+    width: 100%;
+  }
+}
+
+.dash-main .ag-advisor {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+.dash-main .farm-page {
+  --primary: var(--leaf);
+  --text-main: var(--ink);
+  --subtle: #40584d;
+  --text-muted: var(--subtle);
+  background: transparent;
+  padding-bottom: 0;
+}
+.dash-main:has(.farm-page) .dash-top h1 {
+  color: var(--deep);
+}
+.dash-main .farm-page input::placeholder {
+  color: #53675b;
+}
+.dash-main .farm-page .grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.dash-main .farm-page .page-panel.grid {
+  gap: 12px;
+}
+.dash-main .farm-page article {
+  scroll-margin-top: 20px;
+}
+.dash-scheme-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.dash-scheme-links a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+}
+.dash-scheme-links a:hover {
+  border-color: var(--field);
+}
+.dash-scheme-links svg {
+  flex-shrink: 0;
+  color: var(--field);
+}
+.dash-scheme-links span {
+  flex: 1;
+}
+.dash-scheme-links small {
+  display: block;
+  color: #51695d;
+  margin-bottom: 4px;
+}
+@media (min-width: 768px) {
+  .dash-main .farm-page .page-panel.grid {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .dash-main .farm-page .grid.items-start {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

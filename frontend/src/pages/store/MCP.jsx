@@ -1,10 +1,8 @@
 import { API_BASE_URL } from '@/config/api';
 import React, { useState, useRef, useEffect } from 'react';
-import { Leaf, Mic, Send, MessageCircle, Zap, Volume2, VolumeX, ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Leaf, Mic, Send, Volume2, VolumeX } from 'lucide-react';
 
 const KrishiChat = () => {
-    const navigate = useNavigate();
     const [messages, setMessages] = useState([
         {
             sender: 'bot',
@@ -19,9 +17,10 @@ const KrishiChat = () => {
     const [soundEnabled, setSoundEnabled] = useState(true);
 
     // Auto-scroll to bottom of chat
-    const chatEndRef = useRef(null);
+    const chatRef = useRef(null);
     useEffect(() => {
-        chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        const chat = chatRef.current;
+        if (chat && messages.length > 1) chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' });
     }, [messages]);
 
     // Quick suggestions
@@ -106,25 +105,12 @@ const KrishiChat = () => {
 
     return (
         <div className="mcp-page">
-            {/* Sidebar Navigation */}
-            <div className="mcp-sidebar">
-                <div className="mcp-logo" onClick={() => navigate('/store-dashboard')}>
-                    <Leaf size={24} />
-                    <span>Krishi Sathi</span>
-                </div>
-                <button className="mcp-back-btn" onClick={() => navigate('/store-dashboard')}>
-                    <ArrowLeft size={20} />
-                    Back to Dashboard
-                </button>
-            </div>
-
             {/* Main Chat Container */}
             <div className="mcp-container">
                 {/* Header */}
                 <div className="mcp-header">
                     <div className="mcp-header-content">
-                        <h1>Krishi AI Assistant</h1>
-                        <p>Your 24/7 farming expert</p>
+                        <p>Ask about market prices, rentals and weather.</p>
                     </div>
                     <button
                         className="mcp-sound-btn"
@@ -136,7 +122,7 @@ const KrishiChat = () => {
                 </div>
 
                 {/* Chat Area */}
-                <div className="mcp-chat-area">
+                <div className="mcp-chat-area" ref={chatRef}>
                     {/* Quick Suggestions - Show only if no messages */}
                     {messages.length === 1 && (
                         <div className="mcp-suggestions">
@@ -198,7 +184,6 @@ const KrishiChat = () => {
                             </div>
                         )}
 
-                        <div ref={chatEndRef} />
                     </div>
                 </div>
 
@@ -218,8 +203,9 @@ const KrishiChat = () => {
                             type="text"
                             value={inputText}
                             onChange={(e) => setInputText(e.target.value)}
-                            onKeyPress={(e) => e.key === 'Enter' && handleSend(inputText)}
-                            placeholder="Ask about prices, weather, equipment..."
+                            onKeyDown={(e) => e.key === 'Enter' && handleSend(inputText)}
+                            aria-label="Message Krishi AI"
+                            placeholder="Ask Krishi AI…"
                             className="mcp-input"
                             disabled={isLoading}
                         />
@@ -233,7 +219,7 @@ const KrishiChat = () => {
                             <Send size={20} />
                         </button>
                     </div>
-                    <p className="mcp-disclaimer">Powered by AI • Responses based on real-time data</p>
+                    <p className="mcp-disclaimer">Check prices and availability before making a decision.</p>
                 </div>
             </div>
         </div>

@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { PageIntro } from '@/components/PageIntro'
 import {
+  ArrowRight,
   Search,
   ExternalLink,
   Bookmark,
@@ -133,7 +135,37 @@ function readSaved() {
   }
 }
 
-export default function SchemesPage() {
+export function SchemePreview() {
+  const [saved] = useState(readSaved)
+  const featured = [...schemes].sort((a, b) => Number(saved.includes(b.id)) - Number(saved.includes(a.id)))
+  const path = '/store-dashboard/schemes'
+  return (
+    <section className="dash-actions dash-schemes">
+      <div className="flex items-center justify-between gap-3">
+        <h2>Government schemes</h2>
+        <Link to={path} className="flex shrink-0 items-center gap-2 text-sm font-bold">
+          View all <ArrowRight size={16} />
+        </Link>
+      </div>
+      <div className="dash-scheme-links">
+        {featured.slice(0, 3).map(({ id, name, category, icon: Icon }) => (
+          <Link key={id} to={path + '#scheme-' + id}>
+            <Icon size={22} />
+            <span>
+              <small>{category}</small>
+              <strong>{name}</strong>
+            </span>
+            {saved.includes(id) && <Bookmark aria-label="Saved" size={16} fill="currentColor" />}
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export default function SchemesPage({ dashboard = false }) {
+  const { hash } = useLocation()
+  const Wrapper = dashboard ? 'section' : 'main'
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All')
   const [saved, setSaved] = useState(readSaved)
@@ -158,13 +190,19 @@ export default function SchemesPage() {
         .includes(query.trim().toLowerCase().replaceAll('-', ' ')),
   )
   return (
-    <main className="farm-page">
-      <PageIntro label="Government schemes" title="Find support for" accent="your farm." image="farmer-3">
-        Explore financial support, insurance and irrigation programmes. Save schemes on this device to review
-        later.
-      </PageIntro>
-      <div className="ks-width">
-        <div className="page-panel relative -mt-5 grid gap-3 p-4 sm:grid-cols-[1fr_auto_auto]">
+    <Wrapper className="farm-page">
+      {dashboard ? (
+        <p className="mb-5">Explore government programmes and save schemes on this device for later.</p>
+      ) : (
+        <PageIntro label="Government schemes" title="Find support for" accent="your farm." image="farmer-3">
+          Explore financial support, insurance and irrigation programmes. Save schemes on this device to
+          review later.
+        </PageIntro>
+      )}
+      <div className={dashboard ? undefined : 'ks-width'}>
+        <div
+          className={`page-panel relative ${dashboard ? '' : '-mt-5'} grid gap-3 p-4 sm:grid-cols-[1fr_auto_auto]`}
+        >
           <div className="relative">
             <Search className="absolute top-4 left-4 text-primary" size={19} />
             <input
@@ -205,7 +243,7 @@ export default function SchemesPage() {
             ({ id, icon: Icon, name, category, benefit, description, eligibility, link, ministry }) => {
               const marked = saved.includes(id)
               return (
-                <article className="page-panel p-5 sm:p-7" key={id}>
+                <article id={`scheme-${id}`} className="page-panel p-5 sm:p-7" key={id}>
                   <div className="mb-5 flex items-center gap-3 text-sm font-semibold text-primary">
                     <span className="page-icon">
                       <Icon />
@@ -222,7 +260,10 @@ export default function SchemesPage() {
                   </div>
                   <h3>{name}</h3>
                   <p className="mt-2 text-[15px] text-[var(--subtle)]">{benefit}</p>
-                  <details className="mt-5 border-t border-border pt-4">
+                  <details
+                    open={dashboard && hash === `#scheme-${id}`}
+                    className="mt-5 border-t border-border pt-4"
+                  >
                     <summary className="flex items-center justify-between text-sm font-bold text-primary">
                       Eligibility & details
                       <ChevronDown size={18} />
@@ -268,6 +309,6 @@ export default function SchemesPage() {
           </div>
         )}
       </div>
-    </main>
+    </Wrapper>
   )
 }

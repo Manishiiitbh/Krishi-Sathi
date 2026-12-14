@@ -118,7 +118,7 @@ export default function App() {
       </Route>
       <Route path="/crop-portal/farmer" element={<Navigate to="/store-dashboard/sell-crops" replace />} />
       <Route element={<ProtectedRoute allowedRoles={['farmer']} />}>
-        <Route path="/store-dashboard/sell-crops" element={inDashboard('Sell crops', withCropScope(CropFarmerDashboard))} />
+        <Route path="/store-dashboard/sell-crops" element={inDashboard('Sell crops', <CropFarmerDashboard />)} />
       </Route>
 
       {/* ══════════════════════════════════════════════

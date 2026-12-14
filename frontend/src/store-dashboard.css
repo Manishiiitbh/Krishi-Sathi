@@ -426,6 +426,12 @@ body:has(.dash-drawer[open]) {
   }
 }
 @media (max-width: 380px) {
+  .dash-top {
+    gap: 8px;
+  }
+  .dash-top h1 {
+    font-size: 18px;
+  }
   .dash-counts a {
     gap: 7px;
     padding: 10px 8px;
@@ -449,42 +455,6 @@ body:has(.dash-drawer[open]) {
   .dash-shortcuts img {
     transition: none;
   }
-}
-
-.dash-main .crop-portal-scope {
-  min-height: 0;
-  background: transparent;
-  --color-primary: var(--field);
-  --color-text: var(--deep);
-}
-@media (max-width: 480px) {
-  .dash-main .crop-portal-scope .grid-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .dash-main .grid-stats .card {
-    padding: 12px;
-    overflow-wrap: anywhere;
-  }
-  .dash-main .grid-stats .stat-value {
-    font-size: 18px;
-  }
-  .dash-main .crop-portal-scope .dashboard-tab {
-    padding: 10px;
-  }
-}
-.dash-main .crop-portal-scope .btn {
-  width: auto;
-}
-.dash-main .crop-portal-scope .listing-sell-form input {
-  min-width: 0;
-}
-.dash-main .crop-portal-scope .alert {
-  flex-wrap: wrap;
-  overflow-wrap: anywhere;
-}
-.dash-main .crop-portal-scope .alert > div:nth-child(2) {
-  min-width: min(185px, 100%);
 }
 
 /* Marketplace pages share the dashboard gutters and navigation. */
@@ -512,27 +482,6 @@ body:has(.dash-drawer[open]) {
 .dash-main .ks-map-container {
   isolation: isolate;
 }
-.dash-main .ks-dashboard-content .ks-tab-bar {
-  flex-wrap: wrap;
-}
-@media (max-width: 640px) {
-  .dash-main .ks-dashboard-content :is(.ks-farm-prompt, .ks-farm-set-badge) {
-    flex-wrap: wrap;
-  }
-  .dash-main .ks-dashboard-content .ks-filter-chips {
-    flex-wrap: wrap;
-  }
-  .dash-main .ks-dashboard-content .ks-search-input {
-    min-width: 0;
-  }
-  .dash-main .ks-dashboard-content .ks-tab-item {
-    padding: 9px 10px;
-  }
-  .dash-main .ks-dashboard-content .ks-farm-prompt button {
-    width: 100%;
-  }
-}
-
 .dash-main .ag-advisor {
   width: 100%;
   max-width: none;

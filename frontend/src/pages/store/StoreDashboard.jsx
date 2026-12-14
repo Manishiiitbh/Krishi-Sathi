@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   CalendarDays,
   Heart,
+  House,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -22,8 +23,8 @@ import {
   Landmark,
   Clock3,
 } from 'lucide-react'
-import { ProfileMenu } from '@/components/ProfileMenu'
 import { useSession } from '@/components/Session'
+import { ProfileAvatar } from '@/components/ProfileMenu'
 import HomeUpdates from '@/components/landing/HomeUpdates'
 import { SchemePreview } from '../SchemesPage'
 import { store } from '@/lib/api'
@@ -213,7 +214,17 @@ export default function Dashboard({ title = 'Dashboard', children }) {
               year: 'numeric',
             })}
           </span>
-          <ProfileMenu />
+          <Link
+            to="/"
+            aria-label="Home"
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[#103d2c] px-4 text-sm font-semibold text-white transition-colors hover:bg-black max-[480px]:w-10 max-[480px]:px-0"
+          >
+            <House size={17} aria-hidden="true" />
+            <span className="max-[480px]:hidden">Home</span>
+          </Link>
+          <Link to="/settings" aria-label="Profile settings" className="shrink-0 rounded-full">
+            <ProfileAvatar photo={user.photo} />
+          </Link>
         </div>
         {children ?? (
           <>

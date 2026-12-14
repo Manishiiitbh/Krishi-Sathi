@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { House, UserRound, ChevronDown, LayoutDashboard, Settings, LogOut, Camera } from 'lucide-react'
+import { UserRound, ChevronDown, LayoutDashboard, Settings, LogOut } from 'lucide-react'
 import { useSession } from './Session'
 
 export function Avatar({ photo, size = 40 }) {
@@ -14,6 +14,15 @@ export function Avatar({ photo, size = 40 }) {
       ) : (
         <UserRound size={size * 0.57} aria-hidden="true" />
       )}
+    </span>
+  )
+}
+
+export function ProfileAvatar({ photo }) {
+  return (
+    <span className="relative flex">
+      <Avatar photo={photo} />
+      <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-white bg-emerald-600" />
     </span>
   )
 }
@@ -56,10 +65,7 @@ export function ProfileMenu({ onOpen }) {
           setOpen(!open)
         }}
       >
-        <span className="relative flex">
-          <Avatar photo={user.photo} />
-          <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-white bg-emerald-600" />
-        </span>
+        <ProfileAvatar photo={user.photo} />
         <span className="hidden max-w-24 truncate xl:block">{user.full_name.split(' ')[0]}</span>
         <ChevronDown size={15} />
       </button>
@@ -73,9 +79,7 @@ export function ProfileMenu({ onOpen }) {
             <p className="truncate text-xs font-normal text-muted-foreground">{user.email}</p>
           </div>
           {[
-            [House, 'Home', '/'],
             [LayoutDashboard, 'Dashboard', '/store-dashboard'],
-            [Camera, user.photo ? 'Change photo' : 'Add photo', '/settings#photo'],
             [Settings, 'Settings', '/settings'],
           ].map(([Icon, label, url]) => (
             <Link className="flex items-center gap-3 rounded-xl p-3 hover:bg-secondary" key={url} to={url}>

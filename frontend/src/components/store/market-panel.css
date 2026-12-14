@@ -1,0 +1,550 @@
+.dash-main .market-panel {
+  --text-main: var(--deep);
+  --text-muted: #52675d;
+  --primary: var(--field);
+  --green-soft: #e7f3e9;
+  --edge: 1px solid var(--rule);
+  --ks-gray-400: #62756a;
+  --ks-green: var(--field);
+  font-size: 14px;
+}
+.market-banner {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: clamp(23px, 3vw, 40px);
+  background: #092e21;
+}
+.market-banner img,
+.market-banner::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 65%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.market-banner::after {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(90deg, #092e21 0%, #092e21dc 19%, #092e2100 83%);
+}
+.market-banner span,
+.market-banner button,
+.market-panel .market-link,
+.market-primary,
+.market-loading,
+.market-empty button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.market-banner span {
+  color: var(--lime);
+  font-size: 11px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+.market-panel .market-banner h2 {
+  margin: 9px 0 8px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-size: clamp(25px, 3vw, 42px);
+  letter-spacing: -0.045em;
+  color: white;
+}
+.market-panel .market-banner p {
+  max-width: min(52%, 460px);
+  color: #e2eee7;
+  line-height: 1.55;
+}
+.market-banner button,
+.market-empty button,
+.market-primary {
+  margin-top: 18px;
+  padding: 11px 18px;
+  border-radius: 24px;
+  background: var(--lime);
+  color: var(--deep);
+  font-size: 13px;
+}
+.market-banner button:hover {
+  background: white;
+}
+.market-panel .market-link {
+  color: var(--field);
+  font-size: 13px;
+  padding: 8px;
+}
+.market-link:hover {
+  text-decoration: underline;
+}
+.market-nav,
+.market-tabs,
+.market-tools,
+.rental-search,
+.rental-types,
+.rental-view,
+.market-receipt,
+.offer-heading,
+.sale-history article {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.market-nav {
+  justify-content: space-between;
+  margin: 22px 0 18px;
+  border-bottom: var(--edge);
+  padding-bottom: 14px;
+}
+.market-tabs,
+.rental-types,
+.rental-view {
+  gap: 5px;
+}
+.market-tabs button,
+.rental-types button,
+.rental-view button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: white;
+  border: var(--edge);
+  border-radius: 25px;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 11px 17px;
+}
+.market-panel button[aria-pressed='true'],
+.market-primary,
+.market-empty button {
+  background: var(--deep);
+  color: white;
+  border-color: var(--deep);
+}
+.market-panel button[aria-pressed='false']:hover {
+  border-color: var(--field);
+}
+.market-primary:enabled:hover,
+.market-empty button:hover {
+  background: var(--field);
+}
+.market-panel button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.market-panel .market-tools {
+  margin: 20px 0 14px;
+}
+.market-tools strong {
+  margin-right: auto;
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.market-panel .market-tools select,
+.market-panel .listing-sell-form input {
+  background: white;
+  color: var(--deep);
+  border: var(--edge);
+  font-size: 13px;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.market-grid,
+.market-stats {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.market-grid article,
+.market-stats > div,
+.market-empty,
+.rental-filters,
+.sale-history article {
+  background: white;
+  border: var(--edge);
+  border-radius: 18px;
+  box-shadow: 0 4px 14px #173a2d06;
+}
+.market-grid article {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.market-grid article:hover {
+  border-color: #abc9b2;
+  box-shadow: 0 6px 20px #173a2d0d;
+}
+.market-grid h3,
+.market-empty h3 {
+  font-size: 19px;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.market-loading,
+.market-empty {
+  width: 100%;
+  padding: 42px 20px;
+  text-align: center;
+}
+.market-empty span,
+.market-stats span {
+  display: grid;
+  place-items: center;
+  color: var(--field);
+  background: var(--green-soft);
+  border-radius: 14px;
+  width: 43px;
+  height: 43px;
+  flex: none;
+}
+.market-empty span {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  margin: 0 auto 14px;
+}
+.market-empty p {
+  margin: 6px auto 0;
+  max-width: 420px;
+}
+.market-price {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  margin: 18px 0 12px;
+}
+.market-price small,
+.market-stats small,
+.sale-history small {
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.market-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 18px;
+}
+.market-stats > div {
+  display: flex;
+  gap: 12px;
+  padding: 18px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.market-stats strong {
+  display: block;
+  font-size: 21px;
+  letter-spacing: -0.04em;
+}
+.market-stats > div:nth-child(2) span {
+  background: #fff3d9;
+  color: #88570d;
+}
+.market-stats > div:nth-child(3) span {
+  background: #e6f4ff;
+  color: #25678c;
+}
+.market-stats > div:nth-child(4) span {
+  background: #f0ebff;
+  color: #665199;
+}
+.crop-offer,
+.sale-history article {
+  padding: 22px;
+}
+.offer-heading span,
+.sale-history span,
+.rental-photo span {
+  background: var(--green-soft);
+  color: #16663f;
+  border-radius: 24px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  margin-left: auto;
+}
+.market-panel .below {
+  color: #9e3322;
+  background: #fff0ec;
+}
+.crop-offer dl,
+.listing-sell-form > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.crop-offer dl {
+  padding: 14px 0;
+  border-block: var(--edge);
+  margin-bottom: 16px;
+}
+.crop-offer dt,
+.listing-sell-form output {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.crop-offer dd {
+  font-weight: 700;
+  margin-top: 4px;
+}
+.listing-sell-form {
+  margin-top: auto;
+}
+.market-panel .listing-sell-form input {
+  flex: 1;
+}
+.listing-sell-form button {
+  margin: 0;
+  border-radius: 12px;
+  padding-inline: 24px;
+}
+.listing-sell-form output {
+  display: block;
+  margin-top: 9px;
+  color: var(--field);
+}
+.sale-history article {
+  margin-bottom: 10px;
+}
+.sale-history article div {
+  flex: 1;
+  min-width: 150px;
+}
+.sale-history small {
+  display: block;
+  margin-top: 4px;
+}
+.market-receipt {
+  margin-top: 16px;
+  background: var(--green-soft);
+  padding: 14px;
+  border-radius: 16px;
+}
+.market-receipt button {
+  margin-left: auto;
+}
+.rental-filters {
+  padding: 18px;
+}
+.rental-search {
+  justify-content: space-between;
+  gap: 14px;
+}
+.rental-search > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f6f8f3;
+  padding: 0 13px;
+  border: var(--edge);
+  border-radius: 12px;
+  flex: 1;
+  min-width: min(100%, 190px);
+}
+.rental-search > div:first-child:focus-within {
+  border-color: var(--field);
+}
+.market-panel .rental-search input {
+  padding: 11px 0;
+  background: transparent;
+  border: 0;
+  font-size: 14px;
+  min-width: 0;
+  box-shadow: none;
+}
+.rental-types button {
+  padding: 8px 13px;
+  text-transform: capitalize;
+}
+.rental-view button {
+  padding: 10px;
+  border-radius: 11px;
+}
+.rental-panel .rental-filters .ks-booking-time-bar-premium {
+  margin: 15px 0 0;
+  padding: 15px 0 0;
+  border: 0;
+  border-top: var(--edge);
+  border-radius: 0;
+}
+.rental-panel .ks-dtp-wrap {
+  min-width: 0;
+}
+.rental-panel .ks-dtp-trigger {
+  font-size: 14px;
+}
+.rental-panel .ks-dtp-wrap:nth-child(3) .ks-dtp-dropdown {
+  right: 0;
+  left: auto;
+}
+.rental-photo {
+  height: 174px;
+  position: relative;
+}
+.rental-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rental-photo span {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+}
+.rental-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 19px;
+  min-width: 0;
+}
+.rental-info > small {
+  font-size: 12px;
+  color: var(--field);
+  text-transform: capitalize;
+  font-weight: 700;
+}
+.rental-info h3 {
+  margin: 4px 0;
+}
+.rental-info p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.rental-info .market-price {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.rental-info button {
+  margin: 0;
+  border-radius: 12px;
+}
+.rental-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.rental-list article {
+  flex-direction: row;
+}
+.rental-list .rental-photo {
+  width: 30%;
+  height: auto;
+}
+.rental-list .rental-photo img {
+  position: absolute;
+}
+.rental-panel .ks-map-info-bar,
+.rental-panel .ks-farm-set-badge {
+  flex-wrap: wrap;
+}
+@media (max-width: 1100px) {
+  .market-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 768px) {
+  .rental-panel .ks-dtp-wrap:nth-child(3) .ks-dtp-dropdown {
+    left: -18px;
+    right: -18px;
+  }
+  .market-banner img,
+  .market-banner::after {
+    width: 100%;
+  }
+  .market-banner::after {
+    background: linear-gradient(90deg, #092e21 0%, #092e21d9 45%, #092e2155);
+  }
+  .market-panel .market-banner p {
+    max-width: 85%;
+    font-size: 13px;
+  }
+  .market-panel .market-banner h2 {
+    max-width: 85%;
+  }
+  .market-stats {
+    gap: 9px;
+  }
+  .market-stats > div {
+    padding: 14px;
+    flex-wrap: wrap;
+  }
+  .market-stats span {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .market-stats strong {
+    font-size: 18px;
+  }
+  .market-tabs button {
+    padding: 10px 11px;
+    font-size: 12px;
+  }
+  .market-nav {
+    gap: 5px;
+  }
+  .market-panel .market-link {
+    padding: 6px 0;
+  }
+  .market-panel .market-tools select {
+    flex: 1;
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .market-tools strong {
+    width: 100%;
+  }
+  .rental-types button {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .rental-list .rental-photo {
+    width: 35%;
+  }
+  .rental-list .rental-photo span {
+    left: 4px;
+    top: 8px;
+    font-size: 10px;
+    padding: 5px;
+  }
+}
+@media (max-width: 480px) {
+  .market-tabs {
+    width: 100%;
+  }
+  .market-tabs button {
+    flex: 1;
+    white-space: nowrap;
+    padding-inline: 6px;
+  }
+  .market-tabs svg {
+    display: none;
+  }
+  .market-stats > div {
+    display: block;
+  }
+  .market-stats span {
+    margin-bottom: 6px;
+  }
+}
+.rental-panel .farm-pin {
+  filter: hue-rotate(150deg) saturate(1.6);
+}
+.rental-panel .ks-dtp-trigger {
+  scroll-margin-top: 36px;
+}

@@ -30,6 +30,8 @@ Open [the store login](http://localhost:5173/store-login) or [the crop portal](h
 
 - Sign up as a store business to add products, or a rentals business to list equipment. Use a farmer account to shop or rent.
 - Merchants use Buy crops to post purchase requirements with a separate merchant account. Farmers use Sell crops in their Krishi Sathi dashboard. Legacy crop farmer records remain under their original IDs and are never merged by email.
+- New requirements include a store address and pin visible to farmers. Older open requirements need a store location before pickup requests can be submitted. Each request shares a farm address and pin with the merchant. Distances are straight-line estimates in kilometres.
+- A pending request does not reserve stock. Only the merchant who posted the offer can approve or decline it. Approval records a sale and reduces the available quantity. Closing the offer or reducing its remaining quantity below a pending request expires that request. Approved pickup details remain in transaction history.
 - A fresh database has no users, orders or products. Existing accounts and historical records require a separate data import. No remote database is modified.
 - The bundled 2024–25 MSP values seed the MongoDB rates collection once. Each rate is in rupees per kg. Listings retain their rate at creation. Update the rates and season before relying on them for current prices.
 
@@ -52,8 +54,8 @@ Routes below are relative to `/api/v1`. JSON requests use `Content-Type: applica
 | /store | GET/POST/DELETE /cart, PATCH/DELETE /cart/:id, GET/POST /wishlist, DELETE /wishlist/:productId |
 | /store | POST /checkout, GET /orders, POST /orders/:id/reorder, GET /sales, PATCH /sales/:id |
 | /store | GET/POST /equipment, DELETE /equipment/:id, GET/POST /bookings |
-| /crop (merchants) | GET /rates, GET/POST /listings, GET /transactions |
-| /store/crops (farmers) | GET /rates, GET /listings, GET/POST /transactions |
+| /crop (merchants) | GET /rates, GET/POST /listings, POST /listings/:id/close, POST /listings/:id/location, GET /requests, POST /requests/:id/decision, GET /transactions |
+| /store/crops (farmers) | GET /rates, GET /listings, GET/POST /requests, GET /transactions |
 | Public | GET /home/locations, /home/weather, /home/markets, /health, POST /contact, /chat, /advice, /msp-rate |
 
 Booking times must be ISO timestamps with a timezone. Checkout reads the signed-in buyer's cart, groups products by seller, and charges ₹99 shipping once on carts below ₹5,000. Orders record purchases without processing payments.

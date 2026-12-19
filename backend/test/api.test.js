@@ -109,8 +109,17 @@ test('wishlist, stock, checkout, seller ownership, cancellation and reorder', as
     await buyer('cart', 'POST', { product_id: id, quantity: 1 }, 409);
     const [order] = await buyer('checkout', 'POST', { total_amount: 1 }, 201);
     assert.equal(order.total_amount, 297.5);
-    assert.deepEqual(await buyer('stats'), { orders: 1, wishlist: 0, cart: 0, bookings: 0 });
-    assert.deepEqual(await seller('stats'), { products: 1, orders: 1, pending: 1 });
+    assert.deepEqual(await buyer('stats'), {
+        orders: 1,
+        wishlist: 0,
+        cart: 0,
+        bookings: 0,
+    });
+    assert.deepEqual(await seller('stats'), {
+        products: 1,
+        orders: 1,
+        pending: 1,
+    });
     assert.equal((await other('stats')).orders, 0);
     assert.equal((await buyer('orders'))[0].items[0].quantity, 2);
     assert.equal((await buyer('cart')).length, 0);
@@ -176,12 +185,16 @@ test('nearby equipment, exclusive booking, schedule privacy', async () => {
     assert.deepEqual(results.sort(), [201, 409]);
     assert.equal((await owner('bookings?mine=true'))[0].total_cost, 500);
     assert.equal((await other('bookings'))[0].renter_id, undefined);
-    assert.deepEqual(await owner('stats'), { equipment: 1, bookings: 1, upcoming: 1 });
+    assert.deepEqual(await owner('stats'), {
+        equipment: 1,
+        bookings: 1,
+        upcoming: 1,
+    });
     assert.equal((await renter('stats')).bookings, 1);
     assert.equal((await other('stats')).bookings, 0);
     await owner('equipment/' + id, 'DELETE', undefined, 409);
 });
-test('crop listings, competing sales and server-side values', async () => {
+test('crop listings, competing sales and server-side values', async (t) => {
     const buyer = client('crop/');
     const farmer = await account('farmer');
     const business = await account('supplies', 'store');
@@ -199,33 +212,139 @@ test('crop listings, competing sales and server-side values', async () => {
         { ...credentials, email: 'farmer@test.com', role: 'farmer' },
         400
     );
-    await buyer('transactions', 'POST', {}, 403);
+    await buyer('requests', 'POST', {}, 403);
     const rate = (await buyer('rates')).find((r) => r.crop_name === 'Wheat');
     await farmer('crops/listings', 'POST', {}, 403);
+    const offer = {
+        crop_id: rate.id,
+        offered_price_per_kg: 30,
+        required_weight_kg: 10,
+    };
+    const store_location = { lat: 25, lng: 85, label: 'Merchant store' };
+    const farm_location = { lat: 26, lng: 85, label: 'Pickup gate' };
+    await buyer('listings', 'POST', offer, 400);
     const { id } = await buyer(
         'listings',
         'POST',
-        { crop_id: rate.id, offered_price_per_kg: 30, required_weight_kg: 10 },
+        { ...offer, store_location },
         201
     );
-    const results = await Promise.all(
-        [1, 2].map(() =>
-            farmer(
-                'crops/transactions',
-                'POST',
-                { listing_id: id, sold_weight_kg: 7, total_earnings: 1 },
-                null
-            )
-        )
+    const merchant = client('crop/');
+    await merchant(
+        'register',
+        'POST',
+        { ...credentials, email: 'merchant@test.com' },
+        201
     );
-    assert.deepEqual(results.sort(), [201, 409]);
+    const other = await account('otherfarmer');
+    const body = {
+        listing_id: id,
+        sold_weight_kg: 7,
+        farm_location,
+        distance_km: 0,
+        status: 'approved',
+        total_earnings: 1,
+    };
+    await farmer('crops/transactions', 'POST', body, 404);
+    await farmer(
+        'crops/requests',
+        'POST',
+        { ...body, farm_location: { ...farm_location, lat: 91 } },
+        400
+    );
+    const pending = await farmer('crops/requests', 'POST', body, 201);
+    assert.equal(pending.status, 'pending');
+    assert.equal(pending.distance_km, 111.2);
+    await farmer('crops/requests', 'POST', body, 409);
+    assert.equal((await farmer('crops/listings'))[0].required_weight_kg, 10);
+    assert.deepEqual(await buyer('transactions'), []);
+    assert.deepEqual(await farmer('crops/transactions'), []);
+    assert.deepEqual(await other('crops/requests'), []);
+    assert.deepEqual(await merchant('requests'), []);
+    assert.deepEqual((await buyer('requests'))[0].farm_location, farm_location);
+    const decide = (r) => 'requests/' + r.id + '/decision';
+    const approve = { status: 'approved' };
+    await merchant(decide(pending), 'POST', approve, 409);
+    await farmer('crops/' + decide(pending), 'POST', approve, 403);
+    await buyer(decide(pending), 'POST', { status: 'declined' });
+    assert.equal((await farmer('crops/requests'))[0].status, 'declined');
+    await buyer(decide(pending), 'POST', approve, 409);
+    const requests = await Promise.all(
+        [farmer, other].map((f) => f('crops/requests', 'POST', body, 201))
+    );
+    const results = await Promise.all(
+        requests.map((r) => buyer(decide(r), 'POST', approve, null))
+    );
+    assert.deepEqual([...results].sort(), [200, 409]);
+    const winner = results.indexOf(200);
+    await buyer(decide(requests[winner]), 'POST', approve, 409);
     assert.equal((await farmer('crops/listings'))[0].required_weight_kg, 3);
     const [sale] = await buyer('transactions');
     assert.equal(sale.total_earnings, 210);
-    assert.equal(sale.farmer_id, (await farmer('me')).id);
-    const other = await account('otherfarmer');
-    assert.deepEqual(await other('crops/transactions'), []);
-    assert.equal((await farmer('crops/transactions'))[0].msp_value, 159.25);
+    assert.equal(sale.msp_value, 159.25);
+    assert.deepEqual(sale.farm_location, farm_location);
+    assert.equal(sale.farmer_id, requests[winner].farmer_id);
+    assert.equal(
+        (await buyer('requests')).find((r) => r.id === requests[1 - winner].id)
+            .status,
+        'expired'
+    );
+    const last = await farmer(
+        'crops/requests',
+        'POST',
+        { ...body, sold_weight_kg: 1 },
+        201
+    );
+    const close = 'listings/' + id + '/close';
+    const remaining = { required_weight_kg: 3 };
+    await farmer('crops/' + close, 'POST', remaining, 403);
+    await merchant(close, 'POST', remaining, 409);
+    await buyer(close, 'POST', { required_weight_kg: 10 }, 409);
+    assert.equal((await buyer(close, 'POST', remaining)).is_active, false);
+    assert.deepEqual(await farmer('crops/listings'), []);
+    await buyer(decide(last), 'POST', approve, 409);
+    assert.equal((await buyer('transactions')).length, 1);
+    assert.equal((await buyer('transactions'))[0].id, sale.id);
+    await t.test(
+        'existing requirements accept a store location once, from their merchant only',
+        async () => {
+            const owner = buyer,
+                stranger = merchant;
+            const user = await owner('me');
+            const id = '91ade177-91bb-4f2d-8800-1007b2afec79';
+            await db.collection('listings').insertOne({
+                id,
+                store_id: user.id,
+                is_active: true,
+                required_weight_kg: 2,
+                offered_price_per_kg: 30,
+                msp_rates: { crop_name: 'Rice', msp_per_kg: 22 },
+            });
+            const point = { label: 'Pickup road', lat: 25.5, lng: 84.1 };
+            const body = {
+                listing_id: id,
+                sold_weight_kg: 2,
+                farm_location: point,
+            };
+            await farmer('crops/requests', 'POST', body, 409);
+            const path = 'listings/' + id + '/location';
+            await stranger(path, 'POST', { store_location: point }, 409);
+            await owner(path, 'POST', { store_location: point });
+            await owner(path, 'POST', { store_location: point }, 409);
+            const request = await farmer('crops/requests', 'POST', body, 201);
+            assert.equal(request.distance_km, 0);
+            await owner('requests/' + request.id + '/decision', 'POST', {
+                status: 'approved',
+            });
+            assert.equal((await owner('listings'))[0].is_active, false);
+            assert.equal(
+                (await farmer('crops/transactions')).find(
+                    (tx) => tx.listing_id === id
+                ).total_earnings,
+                60
+            );
+        }
+    );
 });
 test('health, contact, MSP and unconfigured providers', async () => {
     const api = client('');

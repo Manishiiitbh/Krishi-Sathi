@@ -36,6 +36,7 @@ export async function connect(uri) {
             'rates',
             'listings',
             'transactions',
+            'pickupRequests',
         ]) {
             await db.collection(name).createIndex({ id: 1 }, { unique: true });
         }
@@ -59,6 +60,8 @@ export async function connect(uri) {
             ['products', 'seller_id'],
             ['equipment', 'owner_id'],
             ['listings', 'store_id'],
+            ['pickupRequests', 'store_id'],
+            ['pickupRequests', 'farmer_id'],
             ['transactions', 'store_id'],
             ['transactions', 'farmer_id'],
         ]) {
@@ -66,6 +69,12 @@ export async function connect(uri) {
                 .collection(name)
                 .createIndex({ [field]: 1, created_at: -1 });
         }
+        await db
+            .collection('pickupRequests')
+            .createIndex(
+                { listing_id: 1, farmer_id: 1 },
+                { unique: true, partialFilterExpression: { status: 'pending' } }
+            );
         await db.collection('rates').bulkWrite(
             Object.entries(prices).map(([crop, price], index) => ({
                 updateOne: {

@@ -21,10 +21,6 @@ import './store-seller-portal.css'
 import './store-storehome.css'
 import './store-wishlist.css'
 
-// ─── Crop Portal CSS (from Crop_Selling-Portal) ───
-import './crop-portal-app.css'
-import './crop-portal-index.css'
-
 // ─── Leaflet CSS (for maps) ───
 import 'leaflet/dist/leaflet.css'
 

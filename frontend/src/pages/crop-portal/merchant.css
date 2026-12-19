@@ -1,0 +1,247 @@
+.merchant {
+  --deep: #103d2c;
+  --field: #13683e;
+  --rule: #dce6dc;
+  --lime: #d9f779;
+  background: #f6f8f3;
+  color: var(--deep);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  min-height: 100dvh;
+  padding-bottom: 56px;
+}
+.merchant-width {
+  width: min(94%, 1240px);
+  margin: auto;
+}
+.merchant header {
+  background: white;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 26px;
+}
+.merchant header .merchant-width,
+.merchant-row,
+.merchant-dialog footer,
+.merchant .market-tools label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.merchant header .merchant-width {
+  min-height: 78px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.merchant .ks-brand {
+  margin-right: auto;
+}
+.merchant :is(button, select) {
+  cursor: pointer;
+}
+.merchant :is(button, a, input, select):focus-visible {
+  outline: 3px solid #73ae89;
+  outline-offset: 2px;
+}
+.merchant header :is(button, a:not(.ks-brand)),
+.merchant .crop-offer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 13px;
+  border-radius: 24px;
+}
+.merchant header button {
+  border: 1px solid var(--rule);
+}
+.merchant header :is(button, a:not(.ks-brand)):hover,
+.merchant .crop-offer button:hover {
+  background: #edf5ea;
+}
+.merchant-email {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 30%;
+  font-weight: 500;
+  color: #50685c;
+}
+.merchant-row {
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.merchant .market-tools label {
+  background: white;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: var(--edge);
+  font-size: 13px;
+  min-width: 0;
+}
+.merchant .market-tools input {
+  min-width: 0;
+  width: 100%;
+  outline: none;
+}
+.merchant .market-tools label:focus-within {
+  border-color: var(--field);
+}
+.merchant .market-panel p:not(.market-banner p),
+.merchant .crop-offer small {
+  color: var(--text-muted);
+}
+.merchant .market-panel h3 {
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+.merchant .market-price {
+  margin: 14px 0 2px;
+}
+.merchant .crop-offer p {
+  margin-bottom: 22px;
+  font-size: 13px;
+}
+.merchant .crop-offer .merchant-row {
+  font-size: 13px;
+}
+.merchant .crop-offer .merchant-row:last-child {
+  margin: 18px -10px -10px;
+  padding-top: 8px;
+  border-top: var(--edge);
+  font-weight: 650;
+}
+.merchant .crop-offer button:last-child:not(:first-child),
+.merchant-dialog p[role='alert'] {
+  color: #9c362c;
+}
+.merchant .crop-offer small {
+  font-size: 12px;
+}
+.merchant progress {
+  width: 100%;
+  height: 8px;
+  border: none;
+  appearance: none;
+  background: #e7eee5;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 10px 0;
+}
+.merchant progress::-webkit-progress-bar {
+  background: #e7eee5;
+}
+.merchant progress::-webkit-progress-value {
+  background: var(--field);
+}
+.merchant progress::-moz-progress-bar {
+  background: var(--field);
+}
+.merchant [data-status='Closed'] {
+  background: #eee;
+  color: #535954;
+}
+.merchant [data-status='Fulfilled'] {
+  background: #e6f4ff;
+  color: #25678c;
+}
+.merchant-dialog {
+  width: min(92%, 490px);
+  max-height: 90dvh;
+  overflow: auto;
+  margin: auto;
+  color: var(--deep);
+  background: white;
+  border: 0;
+  border-radius: 22px;
+  padding: clamp(19px, 4vw, 32px);
+  box-shadow: 0 22px 70px #082f1f35;
+}
+.merchant-dialog::backdrop {
+  background: #061c14a6;
+  backdrop-filter: blur(3px);
+}
+.merchant-dialog h2 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.merchant-dialog label {
+  display: block;
+  font-weight: 650;
+  margin: 18px 0 7px;
+}
+.merchant-dialog :is(input, select) {
+  width: 100%;
+  padding: 12px;
+  border: var(--edge);
+  border-radius: 12px;
+  background: #fafcf9;
+  font-size: 16px;
+}
+.merchant-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.merchant-estimate {
+  background: var(--green-soft);
+  border-radius: 14px;
+  padding: 16px;
+  margin-top: 20px;
+}
+.merchant-dialog p {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.merchant-estimate p {
+  margin-top: 4px;
+}
+.merchant-estimate .merchant-row:last-child {
+  border-top: 1px solid #ccdfce;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.merchant-estimate .merchant-row:last-child strong {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.merchant-dialog footer {
+  justify-content: flex-end;
+  margin-top: 24px;
+  font-weight: 650;
+}
+.merchant-dialog footer button {
+  margin: 0;
+}
+@media (max-width: 720px) {
+  .merchant-email,
+  .merchant header a:not(.ks-brand) span {
+    display: none;
+  }
+  .merchant header .merchant-width {
+    gap: 3px;
+    min-height: 64px;
+    font-size: 13px;
+  }
+  .merchant header {
+    margin-bottom: 16px;
+  }
+  .merchant .ks-brand {
+    font-size: 18px;
+    gap: 4px;
+  }
+  .merchant .ks-brand span {
+    transform: scale(0.76);
+  }
+  .merchant header :is(button, a:not(.ks-brand)) {
+    padding: 9px;
+  }
+  .merchant .market-tools label {
+    flex: 2;
+  }
+  .merchant .market-tools select {
+    min-width: 110px;
+  }
+}

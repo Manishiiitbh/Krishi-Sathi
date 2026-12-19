@@ -1,4 +1,4 @@
-.dash-main .market-panel {
+.market-panel {
   --text-main: var(--deep);
   --text-muted: #52675d;
   --primary: var(--field);

@@ -1,3 +1,4 @@
+import { sendCode, verifyCode } from '../email-code.js';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
@@ -95,7 +96,17 @@ export function auth(portal) {
             });
         res.cookie(name, token, { ...options, maxAge: lifetime }).json(user);
     }
-    router.post('/register', limiter, async (req, res) => {
+    const mailLimit = rateLimit({
+        windowMs: 60000,
+        limit: 10,
+        message: { message: 'Too many email requests. Please wait a minute.' },
+    });
+    const codeLimit = rateLimit({
+        windowMs: 60000,
+        limit: 25,
+        message: { message: 'Too many code attempts. Please wait a minute.' },
+    });
+    router.post('/register', mailLimit, async (req, res) => {
         const { email, password } = credentials.parse(req.body);
         let profile;
         if (portal === 'crop') {
@@ -113,11 +124,86 @@ export function auth(portal) {
             profile.role =
                 profile.business_type === 'tractor' ? 'lister' : 'renter';
         }
-        const user = record({ portal, email, ...profile });
+        const existing = await req.db
+            .collection('users')
+            .findOne({ portal, email }, { projection: { _id: 1 } });
+        required(
+            !existing,
+            'This email already has an account. Sign in or reset your password.',
+            409
+        );
         const salt = randomBytes(16).toString('hex');
         const hash = (await derive(password, salt, 64)).toString('hex');
-        await req.db.collection('users').insertOne({ ...user, salt, hash });
+        await sendCode(req, res, portal, 'signup', email, {
+            profile,
+            salt,
+            hash,
+        });
+    });
+    router.post('/verify-registration', codeLimit, async (req, res) => {
+        const email = credentials.shape.email.parse(req.body?.email);
+        const user = await verifyCode(
+            req,
+            portal,
+            'signup',
+            email,
+            async ({ profile, salt, hash }, session) => {
+                const user = record({
+                    portal,
+                    email,
+                    ...profile,
+                    email_verified_at: new Date(),
+                });
+                await req.db
+                    .collection('users')
+                    .insertOne({ ...user, salt, hash }, { session });
+                return user;
+            }
+        );
         await issue(req, res.status(201), user);
+    });
+    router.post('/forgot-password', mailLimit, async (req, res) => {
+        const email = credentials.shape.email.parse(req.body?.email);
+        const account = await req.db
+            .collection('users')
+            .findOne(
+                {
+                    portal,
+                    email,
+                    ...(portal === 'crop' && { role: 'store_owner' }),
+                },
+                { projection: { _id: 0, id: 1, salt: 1 } }
+            );
+        await sendCode(req, res, portal, 'reset', email, account);
+    });
+    router.post('/reset-password', codeLimit, async (req, res) => {
+        const { email, password } = credentials.parse(req.body);
+        const salt = randomBytes(16).toString('hex');
+        const hash = (await derive(password, salt, 64)).toString('hex');
+        await verifyCode(
+            req,
+            portal,
+            'reset',
+            email,
+            async (account, session) => {
+                const updated = await req.db
+                    .collection('users')
+                    .updateOne(
+                        { portal, email, id: account.id, salt: account.salt },
+                        { $set: { salt, hash, email_verified_at: new Date() } },
+                        { session }
+                    );
+                required(
+                    updated.matchedCount,
+                    'Account details changed. Request a new code.',
+                    409
+                );
+                await req.db
+                    .collection('sessions')
+                    .deleteMany({ portal, user_id: account.id }, { session });
+            }
+        );
+        res.clearCookie(name, options).json({ success: true });
     });
     router.post('/login', limiter, async (req, res) => {
         const { email, password } = credentials.parse(req.body);
@@ -160,16 +246,14 @@ export function auth(portal) {
         });
         required(session, 'Session expired', 401);
         req.user = required(
-            await req.db
-                .collection('users')
-                .findOne(
-                    {
-                        id: session.user_id,
-                        portal,
-                        ...(portal === 'crop' && { role: 'store_owner' }),
-                    },
-                    { projection: { _id: 0, salt: 0, hash: 0 } }
-                ),
+            await req.db.collection('users').findOne(
+                {
+                    id: session.user_id,
+                    portal,
+                    ...(portal === 'crop' && { role: 'store_owner' }),
+                },
+                { projection: { _id: 0, salt: 0, hash: 0 } }
+            ),
             'Please log in',
             401
         );
@@ -189,21 +273,20 @@ export function auth(portal) {
             );
             const filter = { id: req.user.id, portal, email: req.user.email };
             if (changes.email !== req.user.email) {
+                changes.email_verified_at = null;
                 filter.hash = await verifyCurrentPassword(
                     req,
                     current_password
                 );
             }
-            const updated = await req.db
-                .collection('users')
-                .findOneAndUpdate(
-                    filter,
-                    { $set: changes },
-                    {
-                        returnDocument: 'after',
-                        projection: { _id: 0, hash: 0, salt: 0 },
-                    }
-                );
+            const updated = await req.db.collection('users').findOneAndUpdate(
+                filter,
+                { $set: changes },
+                {
+                    returnDocument: 'after',
+                    projection: { _id: 0, hash: 0, salt: 0 },
+                }
+            );
             res.json(
                 required(updated, 'Account changed. Reload and try again.', 409)
             );
@@ -234,16 +317,14 @@ export function auth(portal) {
                     'Password changed. Sign in again.',
                     409
                 );
-                await req.db
-                    .collection('sessions')
-                    .deleteMany(
-                        {
-                            portal,
-                            user_id: req.user.id,
-                            _id: { $ne: digest(req.cookies[name]) },
-                        },
-                        { session }
-                    );
+                await req.db.collection('sessions').deleteMany(
+                    {
+                        portal,
+                        user_id: req.user.id,
+                        _id: { $ne: digest(req.cookies[name]) },
+                    },
+                    { session }
+                );
             });
             res.json({ success: true });
         });

@@ -1,3 +1,4 @@
+import nodemailer from 'nodemailer';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -6,6 +7,10 @@ import { connect } from '../src/database.js';
 import { app } from '../src/app.js';
 import { nearbyEquipment } from '../src/controllers/chat.controller.js';
 
+const outbox = [];
+const transport = nodemailer.createTransport({ jsonTransport: true });
+const lastCode = () => outbox.at(-1).text.match(/\b\d{6}\b/)[0];
+let clientId = 0;
 let mongo, db, server, url;
 before(async () => {
     for (const key of ['TWILIO_ACCOUNT_SID', 'EMAIL_USER', 'GEMINI_API_KEY'])
@@ -13,6 +18,13 @@ before(async () => {
     mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     db = await connect(mongo.getUri('integration'));
     app.locals.db = db;
+    app.set('trust proxy', 'loopback');
+    app.locals.mailer = {
+        async sendMail(message) {
+            const result = await transport.sendMail(message);
+            outbox.push(JSON.parse(result.message));
+        },
+    };
     server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
     url = 'http://127.0.0.1:' + server.address().port + '/api/v1/';
@@ -24,10 +36,24 @@ after(async () => {
 });
 function client(prefix = 'store/') {
     let cookie = '';
-    return async (path, method = 'GET', body, status = 200) => {
+    const ip = '192.0.2.' + ++clientId;
+    const call = async (path, method = 'GET', body, status = 200) => {
+        if (path === 'register' && status === 201) {
+            const { challengeId } = await call(path, method, body, 202);
+            return call(
+                'verify-registration',
+                'POST',
+                { email: body.email, challengeId, code: lastCode() },
+                201
+            );
+        }
         const response = await fetch(url + prefix + path, {
             method,
-            headers: { cookie, 'content-type': 'application/json' },
+            headers: {
+                cookie,
+                'x-forwarded-for': ip,
+                'content-type': 'application/json',
+            },
             body: JSON.stringify(body),
         });
         const data = await response.json();
@@ -41,6 +67,7 @@ function client(prefix = 'store/') {
             cookie = response.headers.get('set-cookie').split(';')[0];
         return status === null ? response.status : data;
     };
+    return call;
 }
 const credentials = {
     email: 'user@test.com',
@@ -687,4 +714,143 @@ test('profile updates are private, preserve roles and require proof for credenti
     await other('me', 'GET', undefined, 401);
     await other('login', 'POST', { email, password: signup.password }, 401);
     await other('login', 'POST', { email, password: new_password });
+});
+
+for (const portal of ['store', 'crop']) {
+    test(
+        portal + ' verifies email before signup and resets only this account',
+        async () => {
+            const api = client(portal + '/');
+            const email = 'verify@test.com';
+            const other = client(portal === 'store' ? 'crop/' : 'store/');
+            const signup = { ...credentials, email };
+            const pending = await api('register', 'POST', signup, 202);
+            assert.deepEqual(Object.keys(pending).sort(), [
+                'challengeId',
+                'expiresIn',
+                'resendAfter',
+            ]);
+            assert.equal(
+                await db.collection('users').countDocuments({ portal, email }),
+                0
+            );
+            await api('me', 'GET', undefined, 401);
+            const proof = {
+                email,
+                challengeId: pending.challengeId,
+                code: lastCode(),
+            };
+            assert.ok(outbox.at(-1).html.includes(proof.code));
+            assert.equal(outbox.at(-1).to[0].address, email);
+            assert.equal(
+                outbox.at(-1).subject.includes('Merchant'),
+                portal === 'crop'
+            );
+            await other('verify-registration', 'POST', proof, 400);
+            await api('register', 'POST', signup, 429);
+            await api(
+                'reset-password',
+                'POST',
+                { ...proof, password: 'newPassword' },
+                400
+            );
+            await api(
+                'verify-registration',
+                'POST',
+                {
+                    ...proof,
+                    code: proof.code === '000000' ? '000001' : '000000',
+                },
+                400
+            );
+            const user = await api('verify-registration', 'POST', proof, 201);
+            assert.ok(user.email_verified_at);
+            await api('verify-registration', 'POST', proof, 400);
+            assert.equal((await api('me')).id, user.id);
+            const browser = client(portal + '/');
+            const count = outbox.length;
+            const unknown = await browser(
+                'forgot-password',
+                'POST',
+                { email: 'unknown@test.com' },
+                202
+            );
+            assert.equal(outbox.length, count);
+            const reset = await browser(
+                'forgot-password',
+                'POST',
+                { email },
+                202
+            );
+            assert.deepEqual(Object.keys(unknown), Object.keys(reset));
+            const change = {
+                email,
+                password: 'changedPassword',
+                challengeId: reset.challengeId,
+                code: lastCode(),
+            };
+            await other('reset-password', 'POST', change, 400);
+            await browser('reset-password', 'POST', change);
+            await browser('reset-password', 'POST', change, 400);
+            await api('me', 'GET', undefined, 401);
+            await browser('login', 'POST', signup, 401);
+            assert.equal((await browser('login', 'POST', change)).id, user.id);
+        }
+    );
+}
+
+test('codes expire, stop after five guesses and are replaced on resend', async () => {
+    const api = client();
+    const email = 'expire@test.com';
+    const codes = db.collection('emailCodes');
+    async function request() {
+        await codes.updateOne(
+            { _id: 'store:signup:' + email },
+            { $set: { resendAt: new Date(0) } }
+        );
+        const { challengeId } = await api(
+            'register',
+            'POST',
+            { ...credentials, email },
+            202
+        );
+        return { challengeId, email, code: lastCode() };
+    }
+    const first = await request();
+    const next = await request();
+    await api('verify-registration', 'POST', first, 400);
+    await codes.updateOne(
+        { challengeId: next.challengeId },
+        { $set: { expires: new Date(0) } }
+    );
+    await api('verify-registration', 'POST', next, 400);
+    const current = await request();
+    for (let i = 0; i < 5; i++)
+        await api(
+            'verify-registration',
+            'POST',
+            {
+                ...current,
+                code: current.code === '000000' ? '000001' : '000000',
+            },
+            400
+        );
+    await api('verify-registration', 'POST', current, 400);
+});
+test('mail failure leaves no signup or cooldown', async () => {
+    const api = client();
+    const email = 'failed@test.com';
+    const mailer = app.locals.mailer;
+    try {
+        app.locals.mailer = {
+            async sendMail() {
+                throw Error('SMTP failure');
+            },
+        };
+        await api('register', 'POST', { ...credentials, email }, 503);
+        assert.equal(await db.collection('users').countDocuments({ email }), 0);
+    } finally {
+        app.locals.mailer = mailer;
+    }
+    await api('register', 'POST', { ...credentials, email }, 202);
 });

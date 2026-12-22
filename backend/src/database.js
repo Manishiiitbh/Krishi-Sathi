@@ -46,6 +46,9 @@ export async function connect(uri) {
         await db
             .collection('sessions')
             .createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
+        await db
+            .collection('emailCodes')
+            .createIndex({ expires: 1 }, { expireAfterSeconds: 0 });
         for (const name of ['cart', 'wishlist'])
             await db
                 .collection(name)

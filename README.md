@@ -26,6 +26,8 @@ npm ci
 npm run dev
 ```
 
+Set `EMAIL_USER` to your Gmail address and `EMAIL_PASS` to a Gmail app password in `backend/.env`. Restart the backend after changing either value. Both portals use Nodemailer for sign-up verification and password recovery. Existing accounts can still sign in without a code.
+
 Open [the store login](http://localhost:5173/store-login) or [the crop portal](http://localhost:5173/crop-portal). Check [API health](http://localhost:5001/api/v1/health) for a database ping. Use the same hostname for the API and frontend so the browser sends the session cookie.
 
 - Sign up as a store business to add products, or a rentals business to list equipment. Use a farmer account to shop or rent.
@@ -45,11 +47,13 @@ Optional integrations use server environment variables only. Gemini powers chat 
 
 ## API overview
 
+In each portal, `POST /register` starts verification. Send the returned `challengeId`, email and six-digit `code` string to `POST /verify-registration` to create the account and sign in. For recovery, send the email to `POST /forgot-password`, then submit the same fields plus a new `password` to `POST /reset-password`. A reset ends existing sessions for that account. Both start endpoints return HTTP 202 with the challenge ID and timing information. Codes expire in ten minutes, allow five attempts and can be replaced after sixty seconds.
+
 Routes below are relative to `/api/v1`. JSON requests use `Content-Type: application/json`. Send credentials with browser requests. The frontend client is [frontend/src/lib/api.js](frontend/src/lib/api.js).
 
 | Prefix | Routes |
 | --- | --- |
-| /store and /crop | POST /register, /login, /logout and GET /me |
+| /store and /crop | POST /register, /verify-registration, /forgot-password, /reset-password, /login, /logout and GET /me |
 | /store | GET /stats, GET/POST /products, GET/PATCH/DELETE /products/:id |
 | /store | GET/POST/DELETE /cart, PATCH/DELETE /cart/:id, GET/POST /wishlist, DELETE /wishlist/:productId |
 | /store | POST /checkout, GET /orders, POST /orders/:id/reorder, GET /sales, PATCH /sales/:id |

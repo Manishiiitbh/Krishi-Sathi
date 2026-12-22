@@ -75,6 +75,8 @@ export default function App() {
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/crop-portal" element={<CropAuth />} />
+        <Route path="/forgot-password" element={<StoreLogin />} />
+        <Route path="/crop-portal/forgot-password" element={<CropAuth />} />
         <Route path="/store-login" element={<StoreLogin />} />
       </Route>
       <Route element={<SiteLayout />}>

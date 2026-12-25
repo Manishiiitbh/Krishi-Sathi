@@ -18,10 +18,13 @@ import {
 import { useSession } from './Session'
 import './account.css'
 
-function Field({ label, name, icon: Icon, children, ...props }) {
+function Field({ label, name, icon: Icon, action, children, ...props }) {
   return (
     <div>
-      <label htmlFor={name}>{label}</label>
+      <div className="ks-field-label">
+        <label htmlFor={name}>{label}</label>
+        {action}
+      </div>
       <div className="ks-entry">
         <Icon aria-hidden="true" size={18} />
         <input id={name} name={name} required {...props} />
@@ -31,13 +34,14 @@ function Field({ label, name, icon: Icon, children, ...props }) {
   )
 }
 
-function Password({ name = 'password', label = 'Password', fresh = false }) {
+function Password({ name = 'password', label = 'Password', fresh = false, action }) {
   const [visible, setVisible] = useState(false)
   return (
     <Field
       name={name}
       label={label}
       icon={LockKeyhole}
+      action={action}
       type={visible ? 'text' : 'password'}
       autoComplete={fresh ? 'new-password' : 'current-password'}
       placeholder={
@@ -167,8 +171,8 @@ function Account({ updateUser, crop, signup, recovery, api, destination }) {
     }
   }, [])
   const roles = [
-    ['farmer', 'Farmer', Sprout],
-    ['business', 'Business', Store],
+    ['farmer', 'Farmer', Sprout, 'Shop, rent & sell crops'],
+    ['business', 'Business', Store, 'Sell supplies or rent out gear'],
   ]
   async function send(path, body) {
     if (loading) return
@@ -206,184 +210,186 @@ function Account({ updateUser, crop, signup, recovery, api, destination }) {
 
   return (
     <main className="ks-account">
-      <div className="ks-account-wrap">
-        <button
-          type="button"
-          className="ks-account-back"
-          disabled={loading}
-          onClick={() => {
-            if (challenge) return edit()
-            if (recovery) return navigate(login, { replace: true, state })
-            if (window.history.state?.idx > 0) navigate(-1)
-            else navigate('/', { replace: true })
-          }}
-        >
-          <ArrowLeft size={18} /> Back
-        </button>
-        <div className="ks-account-card">
-          <div className="ks-account-photo">
-            <img src={crop ? '/images/harvester.jpg' : '/images/hero-farmer.jpg'} alt="" />
-            <div>
-              <p>
-                {crop ? 'Buy direct.' : 'Smarter farming.'}
-                <br />
-                <em>{crop ? 'Source locally.' : 'Better harvests.'}</em>
-              </p>
-              <span>
-                {crop
-                  ? 'Post your crop requirements, set a price and track purchases from farmers.'
-                  : 'Check mandi prices, book equipment and get advice for your crops.'}
-              </span>
-            </div>
+      <div className="ks-account-landscape" aria-hidden="true" />
+      <button
+        type="button"
+        className="ks-account-back"
+        disabled={loading}
+        onClick={() => {
+          if (challenge) return edit()
+          if (recovery) return navigate(login, { replace: true, state })
+          if (window.history.state?.idx > 0) navigate(-1)
+          else navigate('/', { replace: true })
+        }}
+      >
+        <ArrowLeft size={18} /> Back
+      </button>
+      <section className="ks-account-body">
+        <div className="ks-brand">
+          <span aria-hidden="true" />
+          Krishi Sathi
+        </div>
+        {crop && (
+          <div className="ks-account-label">
+            <Wheat size={14} />
+            Merchant portal
           </div>
-          <section className="ks-account-body">
-            <div className="ks-account-label">
-              <Wheat size={18} />
-              {crop ? 'Merchant portal' : 'Krishi Sathi'}
-            </div>
-            {complete && (
-              <div role="status">
-                <Check className="ks-code-icon" size={52} />
-                <h1>Password updated</h1>
-                <p>You can now sign in with your new password.</p>
-                <Link className="ks-account-submit" replace state={state} to={login}>
-                  Back to sign in <ArrowRight size={18} />
-                </Link>
-              </div>
+        )}
+        {(signup || recovery) && !complete && (
+          <div className="ks-steps" aria-label="Progress">
+            <span aria-current={!challenge ? 'step' : undefined}>{challenge ? <Check size={13} /> : 1}</span>
+            {signup ? 'Account' : 'Email'}
+            <i aria-hidden="true" />
+            <span aria-current={challenge ? 'step' : undefined}>2</span>
+            {signup ? 'Verify email' : 'Reset password'}
+          </div>
+        )}
+        {complete && (
+          <div role="status">
+            <Check className="ks-code-icon" size={52} />
+            <h1>Password updated</h1>
+            <p>You can now sign in with your new password.</p>
+            <Link className="ks-account-submit" replace state={state} to={login}>
+              Back to sign in <ArrowRight size={18} />
+            </Link>
+          </div>
+        )}
+        {challenge && (
+          <Verification
+            key={challenge.challengeId}
+            challenge={challenge}
+            loading={loading}
+            recovery={recovery}
+            error={error}
+            edit={edit}
+            resend={() => requestCodeOrLogin()}
+            submit={verify}
+          />
+        )}
+        <div hidden={!!challenge || complete}>
+          <h1>{recovery ? 'Reset your password' : signup ? 'Create your account' : 'Welcome back'}</h1>
+          <p>
+            {recovery
+              ? 'Enter your account email to receive a six-digit password reset code.'
+              : crop
+                ? signup
+                  ? 'Join Krishi Sathi to buy crops directly from farmers.'
+                  : 'Sign in to manage your crop offers and purchases.'
+                : signup
+                  ? 'Select how you’ll use Krishi Sathi.'
+                  : 'Sign in to access your dashboard.'}
+          </p>
+          <form ref={form} onSubmit={requestCodeOrLogin} aria-busy={loading}>
+            {signup && !crop && (
+              <fieldset>
+                <legend>Account type</legend>
+                <div className="ks-role-options">
+                  {roles.map(([id, label, Icon, detail]) => (
+                    <label key={id}>
+                      <input
+                        type="radio"
+                        name="account_type"
+                        value={id}
+                        checked={role === id}
+                        onChange={() => setRole(id)}
+                      />
+                      <Icon size={19} aria-hidden="true" />
+                      {label}
+                      <span className="ks-role-check">
+                        {role === id && <Check size={12} strokeWidth={3} aria-hidden="true" />}
+                      </span>
+                      <small>{detail}</small>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             )}
-            {challenge && (
-              <Verification
-                key={challenge.challengeId}
-                challenge={challenge}
-                loading={loading}
-                recovery={recovery}
-                error={error}
-                edit={edit}
-                resend={() => requestCodeOrLogin()}
-                submit={verify}
+            {signup && !crop && (
+              <>
+                {role === 'business' && (
+                  <div>
+                    <label htmlFor="business_type">Business type</label>
+                    <select className="ks-entry" name="business_type" id="business_type" required>
+                      <option value="tractor">Equipment rentals</option>
+                      <option value="store">Farm supply store</option>
+                    </select>
+                  </div>
+                )}
+                <div className="ks-profile">
+                  <Field
+                    name="full_name"
+                    label="Full name"
+                    icon={User}
+                    autoComplete="name"
+                    placeholder="Your name"
+                    maxLength={100}
+                    pattern=".*\S.*"
+                  />
+                  <Field
+                    name="phone"
+                    label="Phone number"
+                    icon={Phone}
+                    type="tel"
+                    autoComplete="tel"
+                    placeholder="+91 98765 43210"
+                  />
+                </div>
+              </>
+            )}
+            <Field
+              name="email"
+              label="Email address"
+              icon={Mail}
+              type="email"
+              autoComplete="username"
+              placeholder="you@example.com"
+              maxLength={254}
+            />
+            {!recovery && (
+              <Password
+                fresh={signup}
+                action={
+                  !signup && (
+                    <Link
+                      className="ks-forgot"
+                      state={state}
+                      to={crop ? '/crop-portal/forgot-password' : '/forgot-password'}
+                    >
+                      Forgot password?
+                    </Link>
+                  )
+                }
               />
             )}
-            <div hidden={!!challenge || complete}>
-              <h1>{recovery ? 'Forgot your password?' : signup ? 'Create your account' : 'Welcome back'}</h1>
-              <p>
-                {recovery
-                  ? 'Enter your account email to receive a six-digit password reset code.'
-                  : crop
-                    ? signup
-                      ? 'Create a merchant account to buy crops directly from farmers.'
-                      : 'Sign in to manage your crop offers and purchases.'
-                    : signup
-                      ? 'Choose how you’ll use Krishi Sathi.'
-                      : 'Sign in to open your farming dashboard.'}
-              </p>
-              <form ref={form} onSubmit={requestCodeOrLogin} aria-busy={loading}>
-                {signup && !crop && (
-                  <fieldset>
-                    <legend>Account type</legend>
-                    <div className="ks-role-options">
-                      {roles.map(([id, label, Icon]) => (
-                        <label key={id}>
-                          <input
-                            type="radio"
-                            name="account_type"
-                            value={id}
-                            checked={role === id}
-                            onChange={() => setRole(id)}
-                          />
-                          <Icon size={19} aria-hidden="true" />
-                          {label}
-                          {role === id && <Check size={16} aria-hidden="true" />}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                )}
-                {signup && !crop && (
-                  <>
-                    {role === 'business' && (
-                      <div>
-                        <label htmlFor="business_type">Business type</label>
-                        <select className="ks-entry" name="business_type" id="business_type" required>
-                          <option value="tractor">Equipment rentals</option>
-                          <option value="store">Farm supply store</option>
-                        </select>
-                      </div>
-                    )}
-                    <div className="ks-profile">
-                      <Field
-                        name="full_name"
-                        label="Full name"
-                        icon={User}
-                        autoComplete="name"
-                        placeholder="Your name"
-                        maxLength={100}
-                        pattern=".*\S.*"
-                      />
-                      <Field
-                        name="phone"
-                        label="Phone number"
-                        icon={Phone}
-                        type="tel"
-                        autoComplete="tel"
-                        placeholder="+91 98765 43210"
-                      />
-                    </div>
-                  </>
-                )}
-                <Field
-                  name="email"
-                  label="Email address"
-                  icon={Mail}
-                  type="email"
-                  autoComplete="username"
-                  placeholder="you@example.com"
-                  maxLength={254}
-                />
-                {!recovery && <Password fresh={signup} />}
-                {!signup && !recovery && (
-                  <Link
-                    className="ks-forgot"
-                    state={state}
-                    to={crop ? '/crop-portal/forgot-password' : '/forgot-password'}
-                  >
-                    Forgot password?
-                  </Link>
-                )}
-                {error && <p role="alert">{error}</p>}
-                <button type="submit" className="ks-account-submit" disabled={loading}>
-                  {loading
-                    ? 'Please wait…'
-                    : recovery
-                      ? 'Send reset code'
-                      : signup
-                        ? 'Send verification code'
-                        : 'Sign in'}{' '}
-                  <ArrowRight size={18} />
-                </button>
-              </form>
-              <p className="ks-switch">
-                {recovery
-                  ? 'Remember your password?'
+            {error && <p role="alert">{error}</p>}
+            <button type="submit" className="ks-account-submit" disabled={loading}>
+              {loading
+                ? 'Please wait…'
+                : recovery
+                  ? 'Send reset code'
                   : signup
-                    ? 'Already have an account?'
-                    : 'Don’t have an account?'}{' '}
-                <Link
-                  replace
-                  state={state}
-                  to={recovery ? login : signup ? pathname : pathname + '?tab=signup'}
-                >
-                  {signup || recovery ? 'Sign in' : 'Sign up'}
-                </Link>
-              </p>
-              {crop && !recovery && (
-                <p className="ks-switch">
-                  Selling your harvest? <Link to="/store-dashboard/sell-crops">Open farmer dashboard</Link>
-                </p>
-              )}
-            </div>
-          </section>
+                    ? 'Send verification code'
+                    : 'Sign in'}{' '}
+              <ArrowRight size={18} />
+            </button>
+          </form>
+          <p className="ks-switch">
+            {recovery
+              ? 'Remember your password?'
+              : signup
+                ? 'Already have an account?'
+                : 'Don’t have an account?'}{' '}
+            <Link replace state={state} to={recovery ? login : signup ? pathname : pathname + '?tab=signup'}>
+              {signup || recovery ? 'Sign in' : 'Sign up'}
+            </Link>
+          </p>
+          {crop && !recovery && (
+            <p className="ks-switch ks-farmer-link">
+              Selling your harvest? <Link to="/store-dashboard/sell-crops">Open farmer dashboard</Link>
+            </p>
+          )}
         </div>
-      </div>
+      </section>
     </main>
   )
 }

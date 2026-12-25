@@ -1,101 +1,158 @@
 .ks-account {
-  --ink: #103d2c;
-  --leaf: #13683e;
+  --ink: #103929;
+  --leaf: #11683e;
+  min-height: 100dvh;
+  position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
-  min-height: calc(100dvh - var(--site-header-height));
-  padding: clamp(28px, 5vh, 74px) 5%;
+  padding: 36px 16px;
   color: var(--ink);
-  background: radial-gradient(ellipse at top left, #e4efdf, transparent 60%), #f7f9f3;
 }
-.ks-account-wrap {
-  width: min(100%, 1120px);
+.ks-account-landscape {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 17% 35%, #fff2c6, transparent 27%),
+    linear-gradient(#dceee6, #fff8df 48%, #c1cf94 70%);
+}
+.ks-account-landscape::before,
+.ks-account-landscape::after {
+  content: '';
+  position: absolute;
+}
+.ks-account-landscape::before {
+  width: clamp(85px, 9vw, 172px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  top: 26%;
+  left: 14%;
+  background: linear-gradient(#ffcf69, #ffe99f);
+  box-shadow:
+    0 0 0 18px #ffdf8726,
+    0 0 0 40px #ffe09620;
+}
+.ks-account-landscape::after {
+  inset: 0;
+  background: url('/images/account-fields.svg') center bottom/100% 100% no-repeat;
 }
 .ks-account-back {
-  display: inline-flex;
+  position: absolute;
+  left: clamp(20px, 3.6vw, 80px);
+  top: clamp(20px, 4vh, 56px);
+  display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  margin-bottom: 10px;
-  font-size: 15px;
+  border: 1px solid #51765436;
+  background: #ffffff96;
+  padding: 10px 18px;
+  border-radius: 24px;
+  font-size: 14px;
   font-weight: 700;
+  transition: background 0.2s;
 }
 .ks-account-back:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.ks-account-card {
-  display: grid;
-  grid-template-columns: 46% 54%;
   background: white;
-  border: 1px solid #dfe8dc;
-  box-shadow: 0 20px 60px #183a2310;
-  border-radius: 30px;
-  overflow: hidden;
-}
-.ks-account-photo {
-  position: relative;
-  display: flex;
-  align-items: end;
-  padding: clamp(30px, 3.5vw, 52px);
-  min-height: 570px;
-  color: white;
-  background: #103d2c;
-  isolation: isolate;
-}
-.ks-account-photo img,
-.ks-account-photo::after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: -1;
-}
-.ks-account-photo::after {
-  content: '';
-  background: linear-gradient(0deg, #06251bf7 0%, #072e23ab 31%, transparent 67%);
-}
-.ks-account-photo p {
-  font-size: clamp(34px, 3.55vw, 52px);
-  line-height: 1.08;
-  font-weight: 800;
-  letter-spacing: -0.055em;
-}
-.ks-account-photo em {
-  font-family: Georgia, serif;
-  font-weight: 400;
-  color: #d9f779;
-}
-.ks-account-photo span {
-  display: block;
-  margin-top: 18px;
-  max-width: 360px;
-  line-height: 1.65;
-  font-size: 15px;
 }
 .ks-account-body {
-  width: min(100% - 72px, 444px);
-  align-self: center;
-  margin: auto;
-  padding-block: 44px;
+  width: min(100%, 496px);
+  min-width: 0;
+  background: #fffefa;
+  border-radius: 30px;
+  border: 1px solid white;
+  box-shadow:
+    0 32px 75px #092e2326,
+    0 6px 20px #1d3a1812;
+  padding: clamp(28px, 4.3vh, 48px) 42px;
+  text-align: center;
+}
+.ks-account .ks-brand {
+  color: var(--ink);
+  font-size: 24px;
+  gap: 7px;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  display: flex;
+  width: max-content;
+  margin: 0 auto;
+}
+.ks-account .ks-brand span {
+  background: var(--leaf);
 }
 .ks-account-label {
   display: flex;
   align-items: center;
-  gap: 9px;
-  text-transform: uppercase;
+  justify-content: center;
+  gap: 6px;
   font-weight: 750;
   letter-spacing: 0.13em;
+  font-size: 10px;
+  text-transform: uppercase;
   color: var(--leaf);
-  font-size: 12px;
+  margin: 10px auto 0;
 }
 .ks-account h1 {
-  font-size: clamp(32px, 3vw, 42px);
+  font-size: clamp(29px, 3vw, 37px);
+  line-height: 1.14;
+  letter-spacing: -0.055em;
   font-weight: 800;
-  line-height: 1.13;
-  letter-spacing: -0.05em;
-  margin: 14px 0 10px;
+  margin: 26px 0 9px;
+}
+.ks-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--leaf);
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 20px;
+}
+.ks-steps i {
+  height: 1px;
+  width: 38px;
+  background: #ccdbce;
+  margin: 0 4px;
+}
+.ks-steps span {
+  border-radius: 50%;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  background: #e4efdd;
+}
+.ks-steps span[aria-current] {
+  color: white;
+  background: var(--ink);
+}
+.ks-steps span:first-child[aria-current] ~ span {
+  background: #f0f1ec;
+  color: #52695d;
+}
+.ks-steps + div h1 {
+  margin-top: 18px;
+}
+.ks-account-body .ks-code-icon {
+  margin-inline: auto;
+}
+.ks-account-body .ks-code-icon + h1 {
+  margin-top: 14px;
+}
+.ks-field-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.ks-account .ks-forgot {
+  font-size: 13px;
+  margin-bottom: 8px;
 }
 .ks-account-body p {
   color: #52695d;
@@ -103,9 +160,10 @@
   line-height: 1.55;
 }
 .ks-account form {
-  margin-top: 28px;
+  text-align: left;
+  margin-top: 26px;
   display: grid;
-  gap: 18px;
+  gap: 17px;
   grid-template-columns: minmax(0, 1fr);
 }
 .ks-account label,
@@ -141,7 +199,11 @@
   width: 100%;
   padding: 0 15px;
   color: #52715e;
-  background: #fcfdfb;
+  background: white;
+  box-shadow: 0 2px 4px #103d2c06;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 .ks-entry:focus-within {
   outline: none;
@@ -176,13 +238,19 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 13px;
+  flex-wrap: wrap;
+  padding: 12px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
   border: 1px solid #cedbd1;
   border-radius: 13px;
   line-height: 1.35;
 }
 .ks-role-options label:has(:checked) {
   background: #edf6e9;
+  box-shadow: inset 0 0 0 0.5px var(--leaf);
   border-color: var(--leaf);
   color: var(--leaf);
 }
@@ -194,8 +262,29 @@
 .ks-role-options svg {
   flex-shrink: 0;
 }
-.ks-role-options svg:nth-of-type(2) {
+.ks-role-check {
+  display: grid;
+  place-items: center;
   margin-left: auto;
+  border: 1px solid #b6c8ba;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.ks-role-options input:checked ~ .ks-role-check {
+  background: var(--leaf);
+  border-color: var(--leaf);
+  color: white;
+}
+.ks-role-options small {
+  width: 100%;
+  color: #52695d;
+  font-size: 12px;
+  font-weight: 500;
+}
+.ks-role-options label:hover,
+.ks-entry:hover {
+  border-color: #70967a;
 }
 .ks-account-submit {
   display: flex;
@@ -203,7 +292,9 @@
   justify-content: center;
   gap: 12px;
   padding: 15px;
-  border-radius: 28px;
+  margin-top: 6px;
+  box-shadow: 0 6px 14px #113e2715;
+  border-radius: 14px;
   background: #103d2c;
   color: white;
   font-size: 15px;
@@ -218,7 +309,7 @@
   cursor: wait;
 }
 .ks-account .ks-switch {
-  margin-top: 24px;
+  margin-top: 22px;
   text-align: center;
   font-size: 14px;
 }
@@ -227,81 +318,6 @@
   color: #9a251b;
   padding: 12px 16px;
   border-radius: 12px;
-  font-size: 14px;
-}
-@media (max-width: 940px) {
-  .ks-account {
-    padding-inline: 3%;
-  }
-  .ks-account-card {
-    grid-template-columns: 40% 60%;
-  }
-  .ks-account-body {
-    width: min(100% - 48px, 444px);
-  }
-  .ks-account-photo {
-    padding: 24px;
-  }
-}
-@media (max-width: 767px) {
-  .ks-account {
-    padding: 22px 4% 35px;
-  }
-  .ks-account-wrap {
-    max-width: 510px;
-  }
-  .ks-account-card {
-    grid-template-columns: 100%;
-    border-radius: 22px;
-  }
-  .ks-account-photo {
-    min-height: 130px;
-    padding: 20px;
-  }
-  .ks-account-photo p {
-    font-size: clamp(22px, 5vw, 29px);
-  }
-  .ks-account-photo img {
-    object-position: center 34%;
-  }
-  .ks-account-photo::after {
-    background: linear-gradient(90deg, #06251bdd, transparent 85%);
-  }
-  .ks-account-photo span {
-    display: none;
-  }
-  .ks-account-body {
-    padding-block: 26px;
-    width: calc(100% - 40px);
-  }
-  .ks-account h1 {
-    font-size: 29px;
-  }
-  .ks-account-body p {
-    font-size: 14px;
-  }
-  .ks-account form {
-    margin-top: 22px;
-    gap: 15px;
-  }
-  .ks-role-options label {
-    padding: 10px;
-    gap: 6px;
-    font-size: 13px;
-  }
-}
-@media (max-width: 470px) {
-  .ks-profile {
-    grid-template-columns: 1fr;
-    gap: 15px;
-  }
-  .ks-role-options svg:nth-of-type(2) {
-    display: none;
-  }
-}
-.ks-account .ks-forgot {
-  justify-self: end;
-  margin-top: -6px;
   font-size: 14px;
 }
 .ks-account-body strong {
@@ -354,4 +370,149 @@
 .ks-account a.ks-account-submit {
   margin-top: 26px;
   color: white;
+}
+.ks-account .ks-farmer-link {
+  padding-top: 20px;
+  border-top: 1px solid #dfe7db;
+}
+.ks-switch a {
+  margin-left: 3px;
+  text-decoration: underline;
+  text-decoration-color: #a0bb9c;
+}
+.ks-switch a:hover {
+  text-decoration-color: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ks-account-submit svg,
+  .ks-account-back svg {
+    transition: transform 0.2s;
+  }
+  .ks-account-submit:hover svg {
+    transform: translateX(4px);
+  }
+  .ks-account-back:hover svg {
+    transform: translateX(-3px);
+  }
+  .ks-account-body {
+    animation: ks-enter 0.32s ease-out;
+  }
+  @keyframes ks-enter {
+    from {
+      transform: translateY(6px);
+    }
+  }
+}
+
+@media (min-width: 761px) and (max-height: 830px) {
+  .ks-account {
+    padding-block: 20px;
+  }
+  .ks-account-body:has(.ks-role-options) {
+    padding-block: 22px;
+  }
+  .ks-account-body:has(.ks-role-options) form {
+    margin-top: 16px;
+    gap: 12px;
+  }
+  .ks-steps {
+    margin-top: 12px;
+  }
+  .ks-steps + div h1 {
+    margin-top: 12px;
+  }
+  .ks-account .ks-switch {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .ks-account {
+    padding: 74px 14px 82px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ks-account-landscape::after {
+    background-size: max(740px, 100%) 72%;
+    background-position: 22% bottom;
+  }
+  .ks-account-landscape::before {
+    left: auto;
+    right: 6%;
+    top: 4%;
+  }
+  .ks-account-back {
+    top: 16px;
+    left: 18px;
+    font-size: 13px;
+    padding: 9px 14px;
+  }
+  .ks-account-body {
+    border-radius: 24px;
+    padding: 28px clamp(16px, 5vw, 34px);
+  }
+  .ks-account-body p {
+    font-size: 14px;
+  }
+  .ks-account .ks-brand {
+    font-size: 21px;
+  }
+  .ks-account .ks-brand span {
+    transform: scale(0.86);
+  }
+  .ks-account h1 {
+    margin-top: 18px;
+  }
+  .ks-account form {
+    gap: 14px;
+    margin-top: 20px;
+  }
+  .ks-role-options small {
+    display: none;
+  }
+  .ks-role-options label {
+    padding: 12px 8px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .ks-account .ks-switch {
+    margin-top: 18px;
+  }
+  .ks-steps {
+    margin-top: 14px;
+    gap: 5px;
+  }
+  .ks-steps i {
+    width: 20px;
+  }
+}
+@media (max-width: 480px) {
+  .ks-profile {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .ks-account:has(.ks-role-options) {
+    padding-top: 67px;
+  }
+  .ks-account-body:has(.ks-role-options) {
+    padding-block: 18px;
+  }
+  .ks-account-body:has(.ks-role-options) :is(form, .ks-profile) {
+    gap: 11px;
+  }
+  .ks-account-body:has(.ks-role-options) .ks-entry {
+    height: 46px;
+  }
+}
+@media (max-width: 370px) {
+  .ks-role-check {
+    display: none;
+  }
+  .ks-steps {
+    font-size: 11px;
+  }
+  .ks-steps i {
+    width: 12px;
+  }
+  .ks-account h1 {
+    font-size: 25px;
+  }
 }

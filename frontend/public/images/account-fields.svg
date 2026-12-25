@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="field" x2=".25" y2="1">
+      <stop stop-color="#b6c962"/><stop offset="1" stop-color="#478555"/>
+    </linearGradient>
+    <linearGradient id="meadow" x2="0" y2="1">
+      <stop stop-color="#68a05e"/><stop offset="1" stop-color="#175644"/>
+    </linearGradient>
+    <linearGradient id="grain" x2="0" y2="1">
+      <stop stop-color="#ffe09a"/><stop offset="1" stop-color="#d89a42"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M0 0v-42" stroke="#526049" stroke-width="5"/>
+      <path d="M0-17C-36-17-12-119 0-122C13-119 34-17 0-17" fill="#427555"/>
+      <path d="M0-17C-35-17-12-119 0-122Q-10-46 0-17" fill="#779854"/>
+    </g>
+    <g id="grove">
+      <use xlink:href="#tree" transform="translate(0 6) scale(.65)"/>
+      <use xlink:href="#tree" x="25"/>
+      <use xlink:href="#tree" transform="translate(47 3) scale(.76)"/>
+    </g>
+    <g id="house">
+      <path d="M0 0v-42l35-32 35 32V0" fill="#fff3cf"/>
+      <path d="M70 0v-42h88V0" fill="#e5c892"/>
+      <path d="M-9-38l42-40h94l40 40H68L34-69-2-38" fill="#ba633b"/>
+      <path d="M34-78h93l40 40H74" fill="#db8050"/>
+      <path fill="#425948" d="M22 0v-31h25V0m-19-42v-11h12v11m48 30v-16h12v16m23 0v-16h12v16"/>
+    </g>
+    <g id="bird" fill="none" stroke="#426348" stroke-width="2.6" stroke-linecap="round">
+      <path d="M0 0Q11-2 17 7Q22-4 35-6"/>
+    </g>
+    <g id="ear" fill="#eace73">
+      <path d="M0 0q0-127-24-192" fill="none" stroke="#d9bd67" stroke-width="3"/>
+      <path d="M-24-175q-11-14-5-31 12 13 5 31m3 16q-17-5-20-24 16 6 20 24m2 0q-4-16 8-27 3 16-8 27m3 18q-19-6-22-25 17 7 22 25m1-1q-3-17 10-27 2 16-10 27m2 19q-18-6-23-26 17 8 23 26m2-2q-3-16 11-27 1 17-11 27"/>
+      <path d="M0-8q-6-83-62-105Q-20-77 0-8M-4-47q1-52 35-78Q9-90-4-47" fill="#9fae55"/>
+    </g>
+    <g id="wheat">
+      <use xlink:href="#ear" transform="translate(42 6) rotate(-17) scale(.85)"/>
+      <use xlink:href="#ear" x="60"/>
+      <use xlink:href="#ear" transform="translate(67 0) rotate(26) scale(.92)"/>
+      <use xlink:href="#ear" transform="translate(100 15) rotate(13) scale(.72)"/>
+    </g>
+    <g id="cloud" fill="#fffef4" opacity=".78">
+      <path d="M0 0q14-11 48-12c17-30 43-18 49-21 26-47 92-38 106 9q38-6 52 13 31 1 51 11Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#cloud" x="-85" y="272"/>
+  <use xlink:href="#cloud" transform="translate(330 348) scale(.64)"/>
+  <use xlink:href="#cloud" transform="translate(1150 266) scale(.62)"/>
+  <use xlink:href="#cloud" x="1418" y="355"/>
+  <use xlink:href="#bird" x="1284" y="185"/>
+  <use xlink:href="#bird" transform="translate(1342 152) scale(.72)"/>
+  <use xlink:href="#bird" transform="translate(1355 201) scale(.55)"/>
+  <path fill="#d4dfbf" d="M0 437Q116 367 234 416T477 405Q651 323 818 419T1120 412Q1306 351 1439 400L1600 365V900H0Z"/>
+  <path fill="#afcaaa" d="M0 460Q168 503 323 443T640 475L1050 501Q1198 439 1291 459T1600 418V900H0Z"/>
+  <path fill="#87ac87" d="M0 491Q147 439 324 503T759 503L1010 537Q1275 385 1600 517V900H0Z"/>
+  <path fill="#c6d580" d="M0 496Q225 575 556 515L1090 545Q1430 510 1600 451V900H0Z"/>
+  <use xlink:href="#grove" transform="translate(115 556) scale(1.15)"/>
+  <use xlink:href="#house" transform="translate(293 561) scale(.6)"/>
+  <use xlink:href="#house" transform="translate(180 564) scale(.87)"/>
+  <use xlink:href="#grove" transform="translate(390 573) scale(.56)"/>
+  <use xlink:href="#grove" transform="translate(1225 533) scale(.64)"/>
+  <use xlink:href="#grove" transform="translate(1493 504) scale(.9)"/>
+  <g transform="translate(1387 411)">
+    <path d="M-30 130l14-119h32l30 119" fill="#ffefc2"/>
+    <path d="M8 130V11h8l30 119" fill="#dbbf88"/>
+    <path d="M-25 11Q0-40 25 11" fill="#ae5435"/>
+    <path fill="#455f46" d="M-5 130v-33h15v33M-5 60V45h11v15"/>
+    <g transform="rotate(35)" fill="#fff6d8" stroke="#786541" stroke-width="3">
+      <path id="sail" d="M0 0v-92h-17l9 65H0"/>
+      <use xlink:href="#sail" transform="rotate(90)"/>
+      <use xlink:href="#sail" transform="rotate(180)"/>
+      <use xlink:href="#sail" transform="rotate(270)"/>
+      <circle r="7" fill="#665c39"/>
+    </g>
+  </g>
+  <path fill="url(#field)" d="M0 557Q143 530 421 575T1010 564Q1352 480 1600 497V900H0Z"/>
+  <path fill="#f1ce70" d="M1600 537Q1257 491 930 664L1600 711Z"/>
+  <path fill="#d5b457" d="M1600 566Q1389 510 1143 581Q1400 528 1600 594M1600 620Q1394 538 1133 593Q1387 559 1600 656"/>
+  <path fill="url(#grain)" d="M0 574Q342 571 689 746L0 883Z"/>
+  <path fill="url(#meadow)" d="M0 589Q401 624 831 863Q1280 614 1600 587V900H0Z"/>
+  <path fill="#96bb63" d="M0 609Q348 646 739 867Q341 655 0 635M0 656Q317 669 712 896Q304 685 0 695M0 722Q276 692 649 900H591Q240 725 0 772M0 799Q180 737 544 900H443Q157 788 0 881"/>
+  <path fill="#a9c967" d="M1600 599Q1285 633 902 845Q1281 646 1600 624M1600 641Q1237 682 909 878Q1264 688 1600 677M1600 695Q1267 720 972 900H1008Q1334 719 1600 744M1600 767Q1355 732 1081 900H1164Q1414 776 1600 830"/>
+  <path fill="#215840" d="M0 761Q255 791 462 900H0M1600 738Q1339 819 1250 900H1600"/>
+  <path fill="#103f35" d="M0 802Q374 928 813 878T1600 813V900H0"/>
+  <use xlink:href="#wheat" transform="translate(-2 933) scale(1.25)"/>
+  <use xlink:href="#wheat" transform="translate(133 941) rotate(12) scale(.83)"/>
+  <use xlink:href="#wheat" transform="translate(1597 922) scale(-1.1 1.1)"/>
+  <use xlink:href="#wheat" transform="translate(1502 935) rotate(-15) scale(-.74 .74)"/>
+</svg>
